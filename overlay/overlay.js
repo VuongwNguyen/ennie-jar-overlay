@@ -172,6 +172,8 @@ function drawJar() {
   const colour = new URLSearchParams(location.search).get("jar");
   if (colour) $("jarWrap").dataset.jar = colour;
   if (THEME !== "jar") $("jarWrap").classList.add(THEME);
+  // The whole page knows too, for what is drawn outside the jar (the big gift effect's banner, overlay.css).
+  document.documentElement.classList.toggle("theme-tank", TANK);
   const inset = (pts, d, from, to) => pts.filter(([, y]) => y >= from && y <= to).map(([x, y]) => [x + d, y]);
   $("hlLeft").setAttribute("d", toPath(inset(left, 20, 80, 290)));
   $("hlLeftThin").setAttribute("d", toPath(inset(left, 34, 96, 170)));
@@ -266,15 +268,22 @@ const tierOf = coins => (coins >= MEGA_GIFT ? 2 : coins >= BIG_GIFT ? 1 : 0);
 
 // Gifts priced at 90 coins or more are drawn larger, going by the price of one gift so a long streak of cheap
 // gifts stays small. Below that all are the standard 28px; 90 coins is 75px, 150 coins 80px. From 199 coins the
-// size is also multiplied (GIFT_BIG_FACTOR): 199 coins is 108px, 1000 coins 129px, 5000 coins 155px, up to a
-// limit of 180px.
-const GIFT_SIZE = 28, GIFT_SIZE_MAX = 180, GIFT_GROWS_FROM = 90;
+// size is also multiplied (GIFT_BIG_FACTOR): 199 coins is 108px, 999 coins 129px.
+// From 1000 coins, as Ennie asked, every 500 coins more makes it a step bigger, evenly: 1000 coins is 215px, 1500
+// coins 225px, 2000 coins 235px, 3000 coins 255px; up to what still goes into the container (270px in the tank,
+// reached at 4000 coins; 240px in the glass jar, whose neck is narrower, reached at 2500 coins). The gift's body
+// is 0.92 of its size, see addGiftBody.
+const GIFT_SIZE = 28, GIFT_GROWS_FROM = 90;
 const GIFT_BIG_FROM = 199, GIFT_BIG_FACTOR = 1.3;
+const GIFT_HUGE_FROM = 1000, GIFT_HUGE_SIZE = 215, GIFT_HUGE_STEP = 500, GIFT_HUGE_GROW = 10;
+const GIFT_SIZE_MAX = TANK ? 270 : 240;
 function giftSize(event) {
   const repeat = Math.max(1, event.gift.repeatCount || 1);
   const price = event.gift.diamondCount || (event.calculatedCoins ?? 1) / repeat;
   if (price < GIFT_GROWS_FROM) return GIFT_SIZE;
-  const size = GIFT_SIZE * (1 + 0.85 * Math.log10(price)) * (price >= GIFT_BIG_FROM ? GIFT_BIG_FACTOR : 1);
+  const size = price >= GIFT_HUGE_FROM
+    ? GIFT_HUGE_SIZE + Math.floor((price - GIFT_HUGE_FROM) / GIFT_HUGE_STEP) * GIFT_HUGE_GROW
+    : GIFT_SIZE * (1 + 0.85 * Math.log10(price)) * (price >= GIFT_BIG_FROM ? GIFT_BIG_FACTOR : 1);
   return Math.min(GIFT_SIZE_MAX, size);
 }
 
@@ -322,6 +331,8 @@ function addGiftBody(el, x, y, v = { x: 0, y: 1 }, angle = 0) {
 // `at` places the gift directly in the jar (restoring a session) instead of dropping it from above.
 function dropGift(event, i, at) {
   const el = makeGiftEl(event, i);
+  // Which gift this piece is, so the jar game (jargame.js) can put it back after Ennie has taken it.
+  el._event = event; el._i = i;
   if (engine) {
     const x = at?.x ?? CX + (Math.random() - 0.5) * 80;
     const y = at?.y ?? spawnY();
@@ -344,8 +355,9 @@ function fx(text, className = "") {
 }
 const rand = (a, b) => a + Math.random() * (b - a);
 // At Christmas (season.js): snowflakes and gold stars, in snow white, gold, berry red and pine green.
-const SPARKS = window.XMAS ? ["❄", "✦", "★", "❅"] : ["✦", "✧", "✿", "♡"];
-const SPARK_COLORS = window.XMAS ? ["#ffffff", "#ffe08a", "#ff5a64", "#9fe0b4"] : ["#fff4c2", "#ffc6e6", "#e2c6ff", "#ffffff"];
+// In the fish tank: bubbles and stars of the sea in its blues and whites, instead of flowers and hearts.
+const SPARKS = window.XMAS ? ["❄", "✦", "★", "❅"] : TANK ? ["○", "◦", "✦", "○"] : ["✦", "✧", "✿", "♡"];
+const SPARK_COLORS = window.XMAS ? ["#ffffff", "#ffe08a", "#ff5a64", "#9fe0b4"] : TANK ? ["#e9fbff", "#9fe3ff", "#ffffff", "#bff3ff"] : ["#fff4c2", "#ffc6e6", "#e2c6ff", "#ffffff"];
 
 function sparkleBurst(n) {
   for (let i = 0; i < n; i++) {
@@ -369,8 +381,8 @@ function floatText(coins) {
     .to(el, { y: MOUTH.y - 80, scale: 1, opacity: 0, duration: 1.12, ease: "power1.in" });
 }
 
-const CONFETTI = window.XMAS ? ["❄", "★", "✦", "❅", "●"] : ["♥", "♡", "✦", "✿", "★"];
-const CONFETTI_COLORS = window.XMAS ? ["#ffffff", "#f6d26b", "#e0303f", "#3fae6a", "#dff4ff"] : ["#ff9ccf", "#f4d38d", "#d3a8ff", "#ffffff", "#9fe6d0"];
+const CONFETTI = window.XMAS ? ["❄", "★", "✦", "❅", "●"] : TANK ? ["★", "○", "✦", "◦", "★"] : ["♥", "♡", "✦", "✿", "★"];
+const CONFETTI_COLORS = window.XMAS ? ["#ffffff", "#f6d26b", "#e0303f", "#3fae6a", "#dff4ff"] : TANK ? ["#ff9f6b", "#7fd3ff", "#ffe27a", "#ffffff", "#ff8fb8"] : ["#ff9ccf", "#f4d38d", "#d3a8ff", "#ffffff", "#9fe6d0"];
 function confetti(n) {
   for (let i = 0; i < n; i++) {
     const dx = rand(-150, 150), up = rand(90, 190), fall = rand(40, 160), duration = rand(1.4, 2.1);
@@ -509,12 +521,17 @@ function restSlots() {
   return slots;
 }
 
+// Pieces Ennie has taken out of the jar in the jar game (jargame.js), latest last, to rain back in for Phe Giữ.
+const stolenPieces = [];
+
 // Refills an empty jar without effects: these gifts were already celebrated.
 // What fits is placed inside, oldest first; the rest falls in from above and spills as it did live.
 // Large gifts would not fit a slot without pushing their neighbours away, so they fall in as well.
-function restoreJar(events) {
+// The newest `stolen` pieces stay out: Ennie has taken them in the jar game.
+function restoreJar(events, stolen = 0) {
   const slots = restSlots();
   const items = events.flatMap(event => Array.from({ length: particleCount(event) }, (_, i) => ({ event, i })));
+  stolenPieces.push(...items.splice(items.length - Math.min(items.length, Math.max(0, stolen))));
   let placed = 0, falling = 0;
   for (const { event, i } of items) {
     if (placed < slots.length && giftSize(event) <= SLOT_FIT) dropGift(event, i, slots[placed++]);
@@ -527,17 +544,18 @@ function clearJar() {
   for (const timer of pendingDrops) clearTimeout(timer);
   pendingDrops.clear();
   shownEvents.clear();
+  stolenPieces.length = 0;
   for (const [body, el] of [...particles]) removeParticle(body, el);
   $("giftLayer").replaceChildren();
 }
 
 // Sent on every (re)connect, so skip what is already shown and catch up on anything missed.
-function syncJar({ sessionId, gifts }) {
+function syncJar({ sessionId, gifts, stolen }) {
   if (jarSession && jarSession !== sessionId) clearJar();
   jarSession = sessionId;
   const missing = gifts.filter(event => !shownEvents.has(event.eventId));
   for (const event of missing) shownEvents.add(event.eventId);
-  if (!particles.size) restoreJar(missing);
+  if (!particles.size) restoreJar(missing, stolen);
   else for (const event of missing) pour(event);
 }
 
@@ -568,7 +586,7 @@ function renderDonorTags(donors) {
     const avatar = donors[tag.dataset.rank - 1]?.avatar ?? "";
     if (frame.dataset.avatar === avatar) continue; // reloading the same image would make it blink
     frame.dataset.avatar = avatar;
-    const heart = () => { frame.replaceChildren(); frame.textContent = window.XMAS ? "★" : "♡"; };
+    const heart = () => { frame.replaceChildren(); frame.textContent = window.XMAS ? "★" : TANK ? "🐚" : "♡"; };
     if (!/^https?:\/\//i.test(avatar)) { heart(); continue; }
     const img = document.createElement("img");
     img.referrerPolicy = "no-referrer";
