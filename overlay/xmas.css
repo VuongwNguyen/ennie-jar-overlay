@@ -71,8 +71,6 @@ html.xmas .fx-plus { text-shadow: 0 0 10px #f6d26b99, 0 2px 0 #a8131f, 0 2px 6px
   will-change: transform;
 }
 .snowflake.star { width: auto; height: auto; background: none; color: #fff; font-size: 13px; line-height: 1; text-shadow: 0 0 4px #bfe6ff; }
-/* Santa's hat on Ennie's sticker on the rim (xmas.js places it with the sticker). */
-.santa-hat { position: fixed; z-index: 21; pointer-events: none; overflow: visible; }
 
 /* ---------- The big gift effect (bigburst.js): a Christmas tree of gifts ---------- */
 html.xmas .burst-glow { background: radial-gradient(closest-side, #fffc, #ffe08a99 40%, #2f9a5a33 68%, transparent); }
@@ -91,4 +89,55 @@ html.xmas .burst-banner b { text-shadow: 0 2px 0 #6e0a12; }
 
 @media (prefers-reduced-motion: reduce) {
   .snowflake { display: none; }
+}
+
+/* Santa's sleigh flying past above the snow globe (xmas.js moves it), in a sky laid over the jar and above
+   Ennie's sticker on the rim (z-index 20). */
+.xmas-sky { position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 19; pointer-events: none; overflow: visible; transform-origin: 0 0; }
+.xmas-sleigh { position: absolute; left: 0; top: 0; z-index: 22; width: 600px; height: 261px; pointer-events: none; overflow: visible; filter: drop-shadow(0 0 8px #fff3c299); will-change: transform; }
+.xmas-sleigh > * { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+
+/* The little bow and pearls in the lower left corner of the jar make way for the snowman inside (xmas.js). */
+html.xmas .jar-svg.front g.jar-only[fill="#fff6fb"],
+html.xmas .jar-svg.front g.jar-only[transform^="translate(16 306)"] { display: none; }
+
+/* The stardust behind Santa's sleigh and the present he drops into the jar (xmas.js moves them). */
+.sleigh-dust { position: absolute; left: -7px; top: -9px; z-index: 22; font: 700 15px/1 "Segoe UI Symbol", system-ui, sans-serif; pointer-events: none; text-shadow: 0 0 5px #fff3c2; will-change: transform, opacity; }
+.sleigh-gift { position: absolute; left: 0; top: 0; z-index: 8; width: 24px; height: 20px; pointer-events: none; overflow: visible; filter: drop-shadow(0 0 4px #fff3c2); will-change: transform; }
+
+/* ---------- Contrast: the overlay sits over any camera picture, often a light one, where white snow and
+   pale decorations vanish. Everything light gets a soft dark-blue outline and shadow, so it reads on any
+   background (it hardly shows on a dark one). ---------- */
+html.xmas .xmas-decor { filter: drop-shadow(0 1px 1.2px rgba(8, 18, 45, .6)) drop-shadow(0 2px 6px rgba(8, 18, 45, .3)); }
+html.xmas .jar-svg.front:not(.xmas-decor) { filter: drop-shadow(0 0 1.2px rgba(8, 18, 45, .45)); }
+html.xmas .heading { filter: drop-shadow(0 2px 4px rgba(8, 18, 45, .45)); }
+html.xmas .snowflake { box-shadow: 0 0 0 1px rgba(26, 51, 102, .45), 0 0 6px rgba(11, 22, 51, .55); }
+html.xmas .snowflake.star { box-shadow: none; text-shadow: 0 0 1.5px #1a3366, 0 0 2px #1a3366, 0 0 7px rgba(11, 22, 51, .6); }
+html.xmas .fx, html.xmas .jar-float, html.xmas .burst-spark, html.xmas .sleigh-dust {
+  text-shadow: 0 0 1.5px #1a3366, 0 0 2px #1a3366, 0 0 7px rgba(11, 22, 51, .55);
+}
+html.xmas .xmas-sleigh { filter: drop-shadow(0 0 1.5px rgba(8, 18, 45, .55)) drop-shadow(0 4px 8px rgba(8, 18, 45, .35)); }
+
+/* "Merry Christmas" written across the sky after Santa's sleigh has gone (xmas.js, afterPass): gold, with a
+   dark outline and a warm glow so it reads on any background. */
+.xmas-skytext {
+  position: absolute; left: 0; top: 0; z-index: 22; white-space: nowrap; pointer-events: none; line-height: 1.25; padding: 0 .2em;
+  font-family: "Pacifico", "Segoe Script", cursive;
+  /* Gold, with a streak of white light running across it all the time. */
+  background: linear-gradient(100deg, #ffd76a 0%, #fff3b0 25%, #ffffff 35%, #fff3b0 45%, #f2c94c 60%, #ffe08a 80%, #ffd76a 100%);
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: sky-shine 1.6s linear infinite;
+  filter: drop-shadow(0 0 1.5px #5a2a00) drop-shadow(0 0 1px #5a2a00) drop-shadow(0 0 12px #ffd76a) drop-shadow(0 0 26px #ff9a2a);
+  will-change: transform, opacity;
+}
+@keyframes sky-shine { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+/* The point of light writing the words, and the rings of light in the bursts of stars. */
+.xmas-skypen {
+  position: absolute; left: 0; top: 0; z-index: 23; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, #ffffff, #fff6c8 35%, #ffd76a88 60%, transparent);
+  box-shadow: 0 0 30px 10px #ffe08a99;
+}
+.xmas-skyring {
+  position: absolute; left: 0; top: 0; z-index: 22; border-radius: 50%; pointer-events: none;
+  border: 3px solid #fff3c2; box-shadow: 0 0 14px #ffd76a, inset 0 0 10px #ffffff88;
 }

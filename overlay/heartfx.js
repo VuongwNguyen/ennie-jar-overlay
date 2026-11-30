@@ -43,7 +43,7 @@
           g.fillText("★", x, f.y);
         } else {
           g.fillStyle = "rgba(255,255,255,.9)";
-          g.beginPath(); g.arc(x, f.y, f.r, 0, Math.PI * 2); g.fill();
+          g.beginPath(); g.arc(x, f.y, f.r, 0, Math.PI * 2); g.fill(); g.strokeStyle = "rgba(26,51,102,.45)"; g.lineWidth = 1; g.stroke();
         }
         if (f.y > canvas.height + 20) Object.assign(f, make(true));
       }

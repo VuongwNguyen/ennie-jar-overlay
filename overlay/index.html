@@ -84,23 +84,16 @@
         </div>
         <a class="big-link" href="/layout.html" target="_blank">Chỉnh bố cục overlay ↗</a>
       </div>
-      <!-- What holds the gifts: the glass jar or the fish tank; kept in data/effects.json (jarStyle). -->
+      <!-- What holds the gifts: the glass jar, the fish tank or the Christmas snow globe (which dresses every
+           overlay for Christmas); kept in data/effects.json (jarStyle). -->
       <div class="card">
         <h2>Kiểu hũ <small>đổi là overlay tự tải lại, quà giữ nguyên</small></h2>
         <div class="jar-styles" role="radiogroup" aria-label="Kiểu hũ">
           <button type="button" class="chip" role="radio" data-jar-style="jar" aria-checked="false">🫙 Hũ quà</button>
           <button type="button" class="chip" role="radio" data-jar-style="tank" aria-checked="false">🐠 Bể nuôi cá</button>
+          <button type="button" class="chip" role="radio" data-jar-style="snowglobe" aria-checked="false">🎄 Quả cầu tuyết</button>
         </div>
         <p class="hint" id="jarStyleNotice" role="status"></p>
-      </div>
-      <!-- The look for a time of year (data/effects.json, season): the usual pink, or Christmas over it. -->
-      <div class="card">
-        <h2>Chủ đề mùa <small>đổi là overlay tự tải lại, quà giữ nguyên</small></h2>
-        <div class="jar-styles" role="radiogroup" aria-label="Chủ đề mùa">
-          <button type="button" class="chip" role="radio" data-season="none" aria-checked="false">🌸 Bình thường</button>
-          <button type="button" class="chip" role="radio" data-season="noel" aria-checked="false">🎄 Giáng sinh</button>
-        </div>
-        <p class="hint" id="seasonNotice" role="status"></p>
       </div>
       <!-- Who gets the welcome frame: picked people (data/welcome.json), then guardians, Super Fans and levels
            (data/welcome-rules.json). -->

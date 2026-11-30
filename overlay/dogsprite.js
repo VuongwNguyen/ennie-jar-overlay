@@ -126,6 +126,9 @@ export async function startSpriteDog() {
     const alpha = Math.min(1, 2 * fade);
     draw(now.name, whole, alpha);
     if (between) draw(now.name, (whole + 1) % clip.frames, between * alpha);
+    // Anything she wears for the season, drawn on the picture (xmas.js: her scarf at Christmas).
+    ctx.globalAlpha = 1;
+    window.dogDecor?.(ctx, { clip: now.name, frame: whole, previous, fade, roam: ROAM });
   }
 
   // ---------- Hopping from side to side in front of the jar, and no further than its width ----------

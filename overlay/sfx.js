@@ -16,11 +16,11 @@
   // Sound is put to sleep a few seconds after the last one ends: an open sound card keeps its hall reverb
   // working all the time, even in silence, which costs the streaming machine for nothing.
   const IDLE_MS = 5000;
-  let parked = false, idleTimer = 0;
+  let parked = false, idleTimer = 0, busyUntil = 0; // busyUntil: a long sound (Santa's sleigh) is still playing
   function rest() {
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => {
-      if (pad || !ctx || ctx.state !== "running") return rest();
+      if (pad || !ctx || ctx.state !== "running" || performance.now() < busyUntil) return rest();
       parked = true;
       ctx.suspend().catch(() => {});
     }, IDLE_MS);
@@ -252,6 +252,44 @@
   const JINGLE = [[4, 1], [4, 1], [4, 2], [4, 1], [4, 1], [4, 2], [4, 1], [7, 1], [0, 1.5], [2, 0.5], [4, 4]];
   const XMAS = !!window.XMAS;
 
+  // Santa's sleigh at Christmas: recordings of his laugh (media/santa_laugh.mp3) and of sleigh bells
+  // (media/sleigh_bells.mp3), fetched at Christmas only and decoded on first use. A file that is missing is
+  // simply not played.
+  const recordings = {};
+  function recording(name) {
+    if (!XMAS) return Promise.resolve(null);
+    recordings[name] ??= fetch(`/media/${name}.mp3`)
+      .then(res => (res.ok ? res.arrayBuffer() : null))
+      .then(bytes => (bytes ? ctx.decodeAudioData(bytes) : null))
+      .catch(() => null);
+    return recordings[name];
+  }
+  // Plays a recording at `at`, panned, louder or softer; looped for `length` seconds with a fade in and out
+  // when `length` is given. Its place in the stereo field slides from pan to panTo over that time.
+  // loopStart / loopEnd (seconds) leave out the quiet start and end of a recording, so the loop is seamless.
+  function playRecording(buffer, at, { gain = 1, pan = 0, panTo = pan, length = 0, fadeIn = 0.6, fadeOut = 1.2, loopStart = 0, loopEnd = 0 } = {}) {
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const level = ctx.createGain();
+    const dest = out(pan, 0.3);
+    if (length) {
+      source.loop = true;
+      source.loopStart = loopStart;
+      source.loopEnd = loopEnd || buffer.duration;
+      level.gain.setValueAtTime(0.0001, at);
+      level.gain.exponentialRampToValueAtTime(gain, at + fadeIn);
+      level.gain.setValueAtTime(gain, at + Math.max(fadeIn, length - fadeOut));
+      level.gain.exponentialRampToValueAtTime(0.0001, at + length);
+      dest.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), at);
+      dest.pan.linearRampToValueAtTime(Math.max(-1, Math.min(1, panTo)), at + length);
+    } else {
+      level.gain.value = gain;
+    }
+    source.connect(level).connect(dest);
+    source.start(at, length ? loopStart : 0);
+    if (length) source.stop(at + length + 0.05);
+  }
+
   let landed = 0;
   window.burstSfx = {
     // The big gift falling in like a comet: a whistle sliding down, its fizz, and crackles in its tail.
@@ -399,6 +437,23 @@
       const step = PENTATONIC[landed++ % PENTATONIC.length] + 12 * (Math.floor(landed / PENTATONIC.length) % 2);
       bell(t, note(step), 0.3, 0.045, pan);
       click(t, 1800, 0.04, pan);
+    }),
+    // Santa's sleigh flying past (xmas.js), for `length` seconds from place panFrom to panTo: the sleigh bells
+    // ring all the way across, fading in as it comes and out as it goes, following it from side to side, and
+    // Santa laughs as he appears.
+    santa: play((t, length, panFrom = -1, panTo = 1) => {
+      busyUntil = performance.now() + (length + 1) * 1000;
+      recording("sleigh_bells").then(buffer => {
+        if (!buffer) return;
+        const at = Math.max(ctx.currentTime, t);
+        // The recording (5.9 s) rings steadily from 0.6 s to 5.1 s.
+        playRecording(buffer, at, { gain: 1.4, pan: panFrom, panTo, length: length - (at - t), loopStart: 0.6, loopEnd: 5.1 });
+      });
+      recording("santa_laugh").then(buffer => {
+        if (!buffer) return;
+        const at = Math.max(ctx.currentTime, t + 0.8);
+        playRecording(buffer, at, { gain: 1.2, pan: panFrom + (panTo - panFrom) * Math.min(1, (at - t) / length + 0.1) });
+      });
     }),
     // Everything stopped at once (a session reset in the middle of the effect).
     stop: play(t => stopPad(t, 0.2)),

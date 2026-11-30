@@ -5,14 +5,15 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // Inner size of the glass body (px). The outline below drives both the drawing and the physics.
 const JAR = { w: 272, h: 356, corner: 80, neck: 112, belly: 134 };
 const CX = JAR.w / 2;
-// What holds the gifts: "jar", the glass jar, or "tank", a fish tank of the same size (tank.js draws it, and
-// tankdecor.js dresses its outside).
-// Chosen on the control page (data/effects.json, jarStyle), or ?theme=tank / ?theme=jar in the address.
+// What holds the gifts: "jar", the glass jar, "tank", a fish tank of the same size (tank.js draws it, and
+// tankdecor.js dresses its outside), or "snowglobe", the Christmas snow globe, which has the jar's shape and
+// physics and is dressed by season.js / xmas.js.
+// Chosen on the control page (data/effects.json, jarStyle), or ?theme=tank / ?theme=jar / ?theme=snowglobe.
 // It is read before anything is drawn, since the outline drives both the drawing and the physics: one quick
 // request to this same server, waited for, so the page never starts with the wrong shape.
-const THEME = (() => {
+const JAR_STYLE = (() => {
   const asked = new URLSearchParams(location.search).get("theme");
-  const STYLES = ["jar", "tank"];
+  const STYLES = ["jar", "tank", "snowglobe"];
   if (asked) return STYLES.includes(asked) ? asked : "jar";
   try {
     const request = new XMLHttpRequest();
@@ -24,6 +25,7 @@ const THEME = (() => {
     return "jar";
   }
 })();
+const THEME = JAR_STYLE === "tank" ? "tank" : "jar";
 const TANK = THEME === "tank";
 window.JAR_THEME = THEME;
 // The tank: straight glass walls, rounded at the bottom only, and water up to WATER_Y (in the jar's units).
@@ -463,10 +465,10 @@ function pour(event) {
 let burstFrom = 1000;
 socket.on("effects", settings => {
   if (Number.isFinite(settings?.burstFrom)) burstFrom = settings.burstFrom;
-  // Switched between the jar and the fish tank on the control page: this page starts over in the new one.
-  // The gifts come back from the server, as after any reload. A ?theme in the address stays as it is.
+  // Switched between the jar, the fish tank and the snow globe on the control page: this page starts over in
+  // the new one. The gifts come back from the server, as after any reload. A ?theme in the address stays.
   const style = settings?.jarStyle;
-  if (["jar", "tank"].includes(style) && style !== THEME && !new URLSearchParams(location.search).has("theme")) location.reload();
+  if (["jar", "tank", "snowglobe"].includes(style) && style !== JAR_STYLE && !new URLSearchParams(location.search).has("theme")) location.reload();
 });
 const pricePerGift = event => event.gift.diamondCount || coinsOf(event) / Math.max(1, event.gift.repeatCount || 1);
 
