@@ -60,10 +60,16 @@ export async function createSleigh3D(canvas) {
     for (const node of nodes) pivot.attach(node);
     return { pivot, axis };
   });
+  // How far the sleigh reaches, in its own units, for where its runners touch the ground (back and bottom).
+  const bounds = new THREE.Box3().setFromObject(santa);
+  const lowest = santa.worldToLocal(bounds.min.clone()), highest = santa.worldToLocal(bounds.max.clone());
   santa.scale.set(-1, 1, 1);
   // Points on the sleigh, in its own (unmirrored) units: the back, the presents, the front where the reins
   // are tied, the top of Santa's hat.
   const SLEIGH_POINTS = { back: new THREE.Vector3(0.95, 0.35, 0), sack: new THREE.Vector3(0.66, 1.4, -0.2), front: new THREE.Vector3(-1.3, 0.75, 0.1), head: new THREE.Vector3(0.02, 1.75, 0.26) };
+  // The back ends of the two runners (near and far side), where the trail they leave in the sky starts.
+  const RUNNERS = [0.75, -0.75].map(side => new THREE.Vector3(
+    highest.x - (highest.x - lowest.x) * 0.04, lowest.y + 0.03, (highest.z + lowest.z) / 2 + side * (highest.z - lowest.z) / 2));
 
   // ---------- The reindeer ----------
   // (three.js drops the dots from the bone names: "wrist.l" is "wristl".)
@@ -201,8 +207,8 @@ export async function createSleigh3D(canvas) {
       pose(seconds);
       renderer.render(scene, camera);
     },
-    // Points on the picture, for the sparkles and words: the back of the sleigh, the presents, Santa's
-    // head, the reindeers' hooves.
+    // Points on the picture, for the sparkles and the trail: the back of the sleigh, the presents, Santa's
+    // head, the reindeers' hooves, the back ends of the runners.
     points() {
       const at = name => toPicture(santa.localToWorld(tmp2.copy(SLEIGH_POINTS[name])));
       const hooves = [];
@@ -212,7 +218,8 @@ export async function createSleigh3D(canvas) {
           if (bone) hooves.push(toPicture(bone.getWorldPosition(new THREE.Vector3())));
         }
       }
-      return { back: at("back"), sack: at("sack"), head: at("head"), hooves };
+      const runners = RUNNERS.map(point => toPicture(santa.localToWorld(tmp2.copy(point))));
+      return { back: at("back"), sack: at("sack"), head: at("head"), hooves, runners };
     }
   };
 }

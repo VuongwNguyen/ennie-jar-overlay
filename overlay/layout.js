@@ -5,17 +5,25 @@
 // here moves.
 (() => {
   const $ = id => document.getElementById(id);
-  const ICONS = { jar: "🍯", welcome: "✨", heart: "💗", levelup: "🏅", pk: "⚔️" };
+  const ICONS = { jar: "🍯", welcome: "✨", heart: "💗", levelup: "🏅", pk: "⚔️", catch: "🎁", sleigh: "🛷" };
   const MIN = 20;
   let stage = { w: 1080, h: 1920 };
   let layers = []; // bottom layer first, as on the server
   let defaults = [];
+  let catchStyles = {}; // the golden present's looks, from the server: name and the size each is drawn at
   let selected = null;
   let zoom = 0.3, fitZoom = true;
   const past = [], future = [];
 
+  // The Christmas parts are only listed and drawn while the snow globe is chosen on the control page; the rest of
+  // the time they keep what was set for them.
+  const CHRISTMAS = new Set(["catch", "sleigh"]);
+  let christmas = false;
+  const shown = layer => christmas || !CHRISTMAS.has(layer.id);
   const layerById = id => layers.find(layer => layer.id === id);
   const defaultOf = id => defaults.find(layer => layer.id === id);
+  // What 100% is for a part: its original size, or the size its look is drawn at.
+  const baseOf = layer => (layer?.style && catchStyles[layer.style]) || defaultOf(layer?.id);
   const snapshot = () => JSON.stringify(layers);
   const clone = value => JSON.parse(JSON.stringify(value));
 
@@ -260,7 +268,7 @@
       box.style.width = `${layer.w * zoom}px`;
       box.style.height = `${layer.h * zoom}px`;
       box.style.zIndex = layer.id === selected ? 1000 : index + 1;
-      box.style.display = layer.visible ? "" : "none";
+      box.style.display = layer.visible && shown(layer) ? "" : "none";
       box.classList.toggle("selected", layer.id === selected);
       box.classList.toggle("hover", layer.id === hoverId && layer.id !== selected);
       box.classList.toggle("locked", layer.locked);
@@ -271,7 +279,7 @@
 
   // Parts under a point, top layer first; locked and hidden ones cannot be picked on the canvas.
   function hitsAt(x, y) {
-    return layers.filter(l => l.visible && !l.locked && x >= l.x && x <= l.x + l.w && y >= l.y && y <= l.y + l.h).reverse();
+    return layers.filter(l => l.visible && shown(l) && !l.locked && x >= l.x && x <= l.x + l.w && y >= l.y && y <= l.y + l.h).reverse();
   }
   const toStage = event => {
     const r = handles.getBoundingClientRect();
@@ -282,7 +290,7 @@
   function guidesFor(skipId) {
     const xs = [0, stage.w / 2, stage.w], ys = [0, stage.h / 2, stage.h];
     for (const l of layers) {
-      if (l.id === skipId || !l.visible) continue;
+      if (l.id === skipId || !l.visible || !shown(l)) continue;
       xs.push(l.x, l.x + l.w / 2, l.x + l.w);
       ys.push(l.y, l.y + l.h / 2, l.y + l.h);
     }
@@ -479,7 +487,7 @@
   // ---------- Layer list ----------
   const list = $("layerList");
   function renderList() {
-    list.replaceChildren(...[...layers].reverse().map(layer => {
+    list.replaceChildren(...layers.filter(shown).reverse().map(layer => {
       const li = document.createElement("li");
       li.dataset.id = layer.id;
       li.className = `${layer.id === selected ? "selected" : ""} ${layer.visible ? "" : "hidden-layer"}`;
@@ -566,7 +574,9 @@
   function move(to) {
     const at = layers.findIndex(l => l.id === selected);
     if (at < 0) return;
-    const index = { front: layers.length - 1, back: 0, forward: Math.min(layers.length - 1, at + 1), backward: Math.max(0, at - 1) }[to];
+    // One step goes past parts that are not listed.
+    const after = layers.findIndex((l, i) => i > at && shown(l)), before = layers.findLastIndex((l, i) => i < at && shown(l));
+    const index = { front: layers.length - 1, back: 0, forward: after < 0 ? at : after, backward: before < 0 ? at : before }[to];
     if (index === at) return;
     change(() => { const [layer] = layers.splice(at, 1); layers.splice(index, 0, layer); });
   }
@@ -592,11 +602,14 @@
       if (document.activeElement !== $("veil")) $("veil").value = layer.veil;
       $("veilOut").textContent = `${layer.veil}%`;
     }
+    $("styleRow").hidden = !("style" in layer);
+    if ("style" in layer) $("catchStyle").value = layer.style;
+    $("catchStyle").disabled = layer.locked;
     for (const [key, input] of Object.entries(fields)) if (document.activeElement !== input) input.value = layer[key] ?? "";
     $("ratio").checked = layer.ratio !== false;
     $("visible").checked = layer.visible;
     $("locked").checked = layer.locked;
-    const base = defaultOf(layer.id);
+    const base = baseOf(layer);
     const percent = base ? Math.round((layer.w / base.w) * 100) : 100;
     if (document.activeElement !== $("scale")) $("scale").value = percent;
     $("scaleOut").textContent = `${percent}%`;
@@ -616,6 +629,22 @@
   $("veil").addEventListener("change", () => {
     if (veilBefore) record(veilBefore);
     veilBefore = null;
+  });
+
+  // The golden present's look: the box takes the new look's shape, as big as it was in proportion, around its
+  // middle and within the stage.
+  $("catchStyle").addEventListener("change", () => {
+    const layer = layerById(selected), next = catchStyles[$("catchStyle").value];
+    if (!layer || !("style" in layer) || !next) return;
+    change(() => {
+      const s = layer.w / (baseOf(layer)?.w || layer.w);
+      const cx = layer.x + layer.w / 2, cy = layer.y + layer.h / 2;
+      layer.style = $("catchStyle").value;
+      layer.w = Math.max(MIN, Math.round(next.w * s));
+      layer.h = Math.max(MIN, Math.round(next.h * s));
+      layer.x = Math.round(Math.max(0, Math.min(stage.w - layer.w, cx - layer.w / 2)));
+      layer.y = Math.round(Math.max(0, Math.min(stage.h - layer.h, cy - layer.h / 2)));
+    });
   });
 
   // Sets one number; with "keep ratio" on, width and height follow each other.
@@ -671,7 +700,7 @@
   // The size slider: 100% is the part's original size, kept around its middle.
   let scaleBefore = null;
   $("scale").addEventListener("input", event => {
-    const layer = layerById(selected), base = defaultOf(selected);
+    const layer = layerById(selected), base = baseOf(layer);
     if (!layer || !base) return;
     scaleBefore ??= snapshot();
     const s = Number(event.target.value) / 100;
@@ -727,7 +756,7 @@
     });
   };
   $("resetAll").onclick = () => {
-    if (confirm("Đưa tất cả các lớp về vị trí, cỡ và thứ tự ban đầu?")) change(() => { layers = clone(defaults); });
+    if (confirm("Đưa tất cả các lớp về vị trí, cỡ và thứ tự ban đầu?")) change(() => { layers = clone(defaults).map(layer => (shown(layer) ? layer : layerById(layer.id) ?? layer)); });
   };
 
   // ---------- Studio link ----------
@@ -792,6 +821,11 @@
 
   // Changes saved from another copy of this page.
   const socket = io();
+  socket.on("effects", settings => {
+    christmas = settings?.jarStyle === "snowglobe";
+    if (selected && layerById(selected) && !shown(layerById(selected))) selected = null;
+    render();
+  });
   socket.on("layout", incoming => {
     if (drag || saving || saveTimer && $("saveState").classList.contains("busy")) return;
     if (JSON.stringify(incoming) === snapshot()) return;
@@ -804,6 +838,8 @@
     stage = data.stage ?? stage;
     layers = data.layers ?? [];
     defaults = data.defaults ?? [];
+    catchStyles = data.catchStyles ?? {};
+    $("catchStyle").replaceChildren(...Object.entries(catchStyles).map(([id, look]) => new Option(look.name, id)));
     $("frameLabel").textContent = `Studio · ${stage.w} × ${stage.h}`;
     applyZoom();
     render();

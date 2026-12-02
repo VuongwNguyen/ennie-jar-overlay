@@ -501,6 +501,17 @@
         playRecording(buffer, at, { gain: 1.2, pan: panFrom + (panTo - panFrom) * Math.min(1, (at - t) / length + 0.1) });
       });
     }),
+    // Ennie thanking someone for a Christmas wish (xmas.js): one of her recorded thank-yous (media/wish/, made
+    // by tools/make_wish_voices.py). `done` is told how long it lasts once it starts (never, when it cannot be
+    // played).
+    wish: play((t, file, done) => {
+      recording(`wish/${file}`).then(buffer => {
+        if (!buffer) return;
+        busyUntil = performance.now() + (buffer.duration + 1) * 1000;
+        playRecording(buffer, Math.max(ctx.currentTime, t), { gain: 1.6 });
+        done?.(buffer.duration);
+      });
+    }),
     // Everything stopped at once (a session reset in the middle of the effect).
     stop: play(t => stopPad(t, 0.2)),
     // All back in: a warm, bright chord with a bell on top.

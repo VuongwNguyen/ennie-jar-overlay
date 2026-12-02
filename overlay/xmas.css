@@ -102,6 +102,10 @@ html.xmas .jar-svg.front g.jar-only[fill="#fff6fb"],
 html.xmas .jar-svg.front g.jar-only[transform^="translate(16 306)"] { display: none; }
 
 /* The stardust behind Santa's sleigh and the present he drops into the jar (xmas.js moves them). */
+/* The trail of light left behind the sleigh's runners (xmas.js, drawTrail). */
+.xmas-trail { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; z-index: 20; pointer-events: none; }
+.xmas-trail .glow { filter: blur(6px); }
+.xmas-trail .core { filter: blur(1.5px); }
 .sleigh-dust { position: absolute; left: -7px; top: -9px; z-index: 22; font: 700 15px/1 "Segoe UI Symbol", system-ui, sans-serif; pointer-events: none; text-shadow: 0 0 5px #fff3c2; will-change: transform, opacity; }
 .sleigh-gift { position: absolute; left: 0; top: 0; z-index: 8; width: 24px; height: 20px; pointer-events: none; overflow: visible; filter: drop-shadow(0 0 4px #fff3c2); will-change: transform; }
 
@@ -118,26 +122,49 @@ html.xmas .fx, html.xmas .jar-float, html.xmas .burst-spark, html.xmas .sleigh-d
 }
 html.xmas .xmas-sleigh { filter: drop-shadow(0 0 1.5px rgba(8, 18, 45, .55)) drop-shadow(0 4px 8px rgba(8, 18, 45, .35)); }
 
-/* "Merry Christmas" written across the sky after Santa's sleigh has gone (xmas.js, afterPass): gold, with a
-   dark outline and a warm glow so it reads on any background. */
-.xmas-skytext {
-  position: absolute; left: 0; top: 0; z-index: 22; white-space: nowrap; pointer-events: none; line-height: 1.25; padding: 0 .2em;
-  font-family: "Pacifico", "Segoe Script", cursive;
-  /* Gold, with a streak of white light running across it all the time. */
-  background: linear-gradient(100deg, #ffd76a 0%, #fff3b0 25%, #ffffff 35%, #fff3b0 45%, #f2c94c 60%, #ffe08a 80%, #ffd76a 100%);
-  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: sky-shine 1.6s linear infinite;
-  filter: drop-shadow(0 0 1.5px #5a2a00) drop-shadow(0 0 1px #5a2a00) drop-shadow(0 0 12px #ffd76a) drop-shadow(0 0 26px #ff9a2a);
-  will-change: transform, opacity;
-}
-@keyframes sky-shine { from { background-position: 100% 0; } to { background-position: -150% 0; } }
-/* The point of light writing the words, and the rings of light in the bursts of stars. */
-.xmas-skypen {
-  position: absolute; left: 0; top: 0; z-index: 23; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(closest-side, #ffffff, #fff6c8 35%, #ffd76a88 60%, transparent);
-  box-shadow: 0 0 30px 10px #ffe08a99;
-}
+/* The rings of light in the bursts of stars after Santa's sleigh has gone (xmas.js, afterPass). */
 .xmas-skyring {
   position: absolute; left: 0; top: 0; z-index: 22; border-radius: 50%; pointer-events: none;
   border: 3px solid #fff3c2; box-shadow: 0 0 14px #ffd76a, inset 0 0 10px #ffffff88;
 }
+
+/* What the viewers do (xmas.js): sky lanterns for comments, Ennie's thank-you bubble, likes falling as snow,
+   and Santa's golden present with its card. All on the sky layer, in .jar-wrap units. */
+.xmas-lantern { position: absolute; left: 0; top: 0; z-index: 21; width: 32px; pointer-events: none; display: flex; flex-direction: column; align-items: center; will-change: transform, opacity; }
+.xmas-lantern svg { width: 32px; height: 46px; overflow: visible; filter: drop-shadow(0 0 8px #ffb84aaa); }
+.xmas-lantern .glow { fill: #ffd27a; opacity: .35; }
+.xmas-lantern .paper { fill: #ff8a3d; stroke: #b4521c; stroke-width: 1; }
+.xmas-lantern .rib { fill: none; stroke: #c9622a; stroke-width: .8; opacity: .7; }
+.xmas-lantern .mouth { fill: #7a3510; }
+.xmas-lantern .flame { fill: #fff3b0; }
+.xmas-lantern.wish .paper { fill: #ffc94a; stroke: #a8740f; }
+.xmas-lantern.wish .rib { stroke: #c9902a; }
+.xmas-lantern.wish svg { filter: drop-shadow(0 0 10px #ffe08a); }
+.xmas-lantern .heart { position: absolute; top: 10px; font-size: 11px; }
+.xmas-lantern .name { width: max-content; margin-top: 1px; padding: 1px 6px; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 8px;
+  font: 700 9px/1.3 "Segoe UI", system-ui, sans-serif; color: #fff; background: #8e1d2ccc; box-shadow: 0 0 0 1px #ffe08a88; }
+.xmas-bubble { position: absolute; left: 0; top: 0; z-index: 23; width: 190px; box-sizing: border-box; padding: 7px 10px; border-radius: 12px 12px 3px 12px; pointer-events: none;
+  background: #fffdf5; border: 2px solid #d6263a; box-shadow: 0 3px 10px #0004; font: 500 9.5px/1.35 "Segoe UI", system-ui, sans-serif; color: #4a2a12; }
+.xmas-bubble b { display: block; margin-bottom: 2px; color: #b5141f; font-size: 10.5px; }
+.xmas-likebit { position: absolute; left: -6px; top: -8px; z-index: 18; font: 700 13px/1 "Segoe UI Symbol", system-ui, sans-serif; pointer-events: none; text-shadow: 0 0 4px #fff, 0 0 1.5px #3a5a8a; will-change: transform, opacity; }
+.xmas-goldbox { position: absolute; left: 0; top: 0; z-index: 22; width: 60px; height: 80px; pointer-events: none; will-change: transform; }
+.xmas-goldbox svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.xmas-goldbox .halo { fill: #fff3b0; opacity: .5; animation: goldbox-halo 1.2s ease-in-out infinite alternate; }
+.xmas-goldbox .box { inset: auto; left: 10px; top: 42px; width: 40px; height: 32px; filter: drop-shadow(0 0 6px #ffd76a); }
+@keyframes goldbox-halo { from { opacity: .25; } to { opacity: .7; } }
+.xmas-catchcard { position: absolute; left: 0; top: 0; z-index: 21; width: 210px; box-sizing: border-box; padding: 8px 10px 9px; border-radius: 12px; text-align: center; pointer-events: none;
+  background: linear-gradient(#6d0812, #35030a); border: 2px solid #ffd95a; box-shadow: 0 0 0 1.5px #2a0206, 0 3px 12px #000a; color: #fff;
+  font: 700 10px/1.35 "Segoe UI", system-ui, sans-serif; text-shadow: 0 1px 2px #000, 0 0 1px #000; }
+.xmas-catchcard .title { font: 800 12.5px/1.3 "Segoe UI", system-ui, sans-serif; color: #ffe45c; }
+.xmas-catchcard .how { margin-top: 3px; font-size: 11px; display: flex; align-items: center; justify-content: center; gap: 3px; white-space: nowrap; }
+.xmas-catchcard .how img { width: 22px; height: 22px; object-fit: contain; }
+.xmas-catchcard .how b { color: #ffe45c; font-size: 15px; }
+.xmas-catchcard .which { margin-top: 1px; font-size: 9.5px; color: #fff3d0; }
+.xmas-catchcard .clock { position: relative; margin-top: 6px; height: 13px; border-radius: 7px; background: #000; box-shadow: 0 0 0 1px #ffd95a; overflow: hidden; }
+.xmas-catchcard .clock i { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 5px; background: linear-gradient(90deg, #ffb52e, #ffe45c); }
+.xmas-catchcard .clock span { position: relative; font: 800 10px/13px "Segoe UI", system-ui, sans-serif; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000, 0 0 3px #000; }
+.xmas-catchcard.hurry .clock i { background: linear-gradient(90deg, #ffffff, #ffb3b8); animation: catch-hurry .4s steps(2) infinite; }
+@keyframes catch-hurry { 50% { opacity: .5; } }
+.xmas-catchcard .who { margin-top: 4px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; color: #ffe08a; }
+.xmas-catchcard .who img { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #ffe08a; object-fit: cover; }
+.xmas-catchcard .reward { margin-top: 4px; font-size: 11.5px; }

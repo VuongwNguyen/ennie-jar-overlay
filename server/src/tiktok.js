@@ -277,7 +277,10 @@ export function createTikTokAdapter({ onGift, onMember, onUser, onLevelUp, onSta
         // Chat says whether they subscribe to this streamer, which is taken to mean a Super Fan (never seen
         // true on a real live yet).
         if (data?.userIdentity?.isSubscriberOfAnchor) user.superFan = true;
-        onUser?.(user, source);
+        // What was said, or how many likes and the live's total (for the Christmas jar, server/src/xmas.js).
+        const extra = source === "chat" ? { text: data?.comment ?? "" }
+          : source === "like" ? { count: data?.likeCount, total: data?.totalLikeCount } : null;
+        onUser?.(user, source, extra);
       });
     }
     // Straight from the socket, before the library sorts the messages: it skips the kinds it cannot read.

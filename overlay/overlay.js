@@ -599,6 +599,7 @@ function renderDonorTags(donors) {
 
 function renderState(state) {
   setCoins(state.totalCoins);
+  window.jarDecorCoins?.(state.totalCoins); // the pile of presents at Christmas (xmas.js)
   renderDonorTags(state.topDonors);
   const list = $("overlayLeaders");
   list.replaceChildren();

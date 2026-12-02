@@ -1,0 +1,96 @@
+/* Santa's golden present to catch (catch.js). Each look is drawn at its own size and scaled to the part's box.
+   Kept plain: one ground, white words, and one gold for the price and the time left. */
+html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
+.catch { --ground: #5c0a14; --ink: #fff; --gold: #ffd24a; --track: #ffffff40;
+  position: fixed; left: 50%; top: 50%; box-sizing: border-box; padding: 6px; color: var(--ink);
+  font: 700 26px/1.3 "Segoe UI", system-ui, sans-serif; letter-spacing: .03em; word-spacing: .06em; }
+.catch[hidden] { display: none; }
+.catch * { box-sizing: border-box; }
+.box { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; gap: 20px; padding: 10px 26px;
+  background: var(--ground); border-radius: 28px; box-shadow: 0 2px 5px #0007; }
+.body { min-width: 0; flex: 1; }
+.gold { height: 70px; flex: none; }
+.gold .lid, .gold .side { fill: var(--gold); }
+.gold .ribbon { fill: var(--ground); }
+.title { font-weight: 800; font-size: 26px; }
+.how { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
+.how b { color: var(--gold); font-size: 1.3em; line-height: 1.1; }
+.which { margin-top: 2px; font-size: 18px; font-weight: 600; opacity: .85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The time left: a bar with the seconds at its end. */
+.clock { display: flex; align-items: center; gap: 14px; margin-top: 8px; }
+.clock i { flex: 1; height: 10px; border-radius: 5px; background: linear-gradient(var(--gold), var(--gold)) 0 0 / calc(var(--left, 1) * 100%) 100% no-repeat, var(--track); }
+.clock span { min-width: 1.4em; text-align: right; font: 800 20px/1 "Segoe UI", system-ui, sans-serif; }
+.hurry .clock span { animation: hurry .5s steps(2) infinite; }
+@keyframes hurry { 50% { opacity: .35; } }
+.who { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 6px; color: var(--gold); font-size: 31px; }
+.who b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.face { width: 1.4em; height: 1.4em; flex: none; border-radius: 50%; object-fit: cover; }
+[data-state="won"] .body, [data-state="missed"] .body { text-align: center; }
+.reward { margin-top: 8px; font-size: 22px; font-weight: 600; line-height: 1.35; }
+
+/* Thanh ngang */
+[data-style="strip"] { width: 800px; height: 140px; }
+[data-style="strip"][data-state="open"] .title { display: none; }
+[data-style="strip"] .how { font-size: 29px; }
+[data-style="strip"][data-state="won"] .title, [data-style="strip"][data-state="won"] .who { display: inline-flex; vertical-align: middle; margin: 0 8px; max-width: 60%; font-size: 27px; }
+[data-style="strip"] .reward { margin-top: 6px; }
+
+/* Thẻ lớn */
+[data-style="card"] { width: 520px; height: 370px; }
+[data-style="card"] .box { flex-direction: column; gap: 14px; padding: 18px 30px; text-align: center; }
+[data-style="card"] .gold { height: 96px; }
+[data-style="card"] .body { flex: none; width: 100%; }
+[data-style="card"] .how { justify-content: center; margin-top: 6px; font-size: 23px; gap: 8px; }
+[data-style="card"] .which { margin-top: 6px; }
+[data-style="card"] .clock { margin-top: 14px; }
+
+/* Vé vàng: the same, turned over - gold ground, dark words */
+[data-style="ticket"] { --ground: #ffd24a; --ink: #4a0710; --gold: #4a0710; --track: #4a071033; width: 680px; height: 230px; }
+[data-style="ticket"] .box { border-radius: 18px; padding: 14px 30px; gap: 26px; }
+[data-style="ticket"] .gold { height: 104px; padding-right: 26px; border-right: 3px dashed #4a071066; width: auto; }
+[data-style="ticket"] .how { margin-top: 4px; font-size: 22px; gap: 8px; }
+
+/* Huy hiệu tròn: the time left runs round the edge */
+[data-style="badge"] { width: 340px; height: 340px; }
+[data-style="badge"] .box { flex-direction: column; gap: 6px; padding: 24px; border-radius: 50%; text-align: center;
+  background: radial-gradient(closest-side, var(--ground) 0 90%, transparent 90.5%), conic-gradient(var(--gold) calc(var(--left, 1) * 360deg), #8a8a8a 0); }
+[data-style="badge"] .gold { height: 72px; }
+[data-style="badge"] .body { flex: none; width: 250px; }
+[data-style="badge"][data-state="open"] .title, [data-style="badge"] .which, [data-style="badge"] .clock i { display: none; }
+[data-style="badge"] .how { flex-wrap: wrap; justify-content: center; gap: 2px 9px; font-size: 20px; line-height: 1.25; }
+[data-style="badge"] .how b { font-size: 36px; }
+[data-style="badge"] .clock { justify-content: center; margin-top: 6px; }
+[data-style="badge"] .clock span { min-width: 0; font-size: 26px; }
+[data-style="badge"][data-state="won"] .box, [data-style="badge"][data-state="missed"] .box { background: var(--ground); }
+[data-style="badge"] .title { font-size: 23px; }
+[data-style="badge"] .who { font-size: 27px; }
+[data-style="badge"] .reward { font-size: 19px; }
+
+/* Cột dọc */
+[data-style="column"] { width: 240px; height: 500px; }
+[data-style="column"] .box { flex-direction: column; gap: 20px; padding: 18px 14px; text-align: center; }
+[data-style="column"] .gold { height: 92px; }
+[data-style="column"] .body { flex: none; width: 100%; }
+[data-style="column"][data-state="open"] .title { display: none; }
+[data-style="column"] .how { flex-direction: column; align-items: center; gap: 6px; font-size: 23px; line-height: 1.25; white-space: normal; }
+[data-style="column"] .how b { font-size: 46px; }
+[data-style="column"] .which { margin-top: 12px; font-size: 16px; white-space: normal; }
+[data-style="column"] .clock { margin-top: 18px; }
+[data-style="column"] .title { font-size: 25px; }
+[data-style="column"] .who { flex-direction: column; font-size: 27px; }
+[data-style="column"] .who b { max-width: 100%; }
+[data-style="column"] .face { width: 90px; height: 90px; }
+[data-style="column"] .reward { margin-top: 14px; }
+
+/* Chỉ chữ: no ground, the words edged in black */
+[data-style="text"] { --ground: #1c0104; --track: #1c0104; width: 720px; height: 140px; letter-spacing: .055em; word-spacing: .1em; }
+[data-style="text"] .box { background: none; box-shadow: none; padding: 2px 6px; }
+[data-style="text"] .body { -webkit-text-stroke: 5px #1c0104; paint-order: stroke fill; }
+[data-style="text"][data-state="open"] .title { display: none; }
+[data-style="text"] .how { padding: 0 4px; font-size: 27px; }
+[data-style="text"] .which { margin-top: 4px; padding: 2px 4px; opacity: 1; }
+[data-style="text"] .clock { margin: 6px 4px 0; }
+[data-style="text"] .clock i { box-shadow: 0 0 0 2px #1c0104; }
+[data-style="text"] .gold { filter: drop-shadow(0 0 1.5px #1c0104) drop-shadow(0 0 1.5px #1c0104); }
+[data-style="text"][data-state="won"] .title, [data-style="text"][data-state="won"] .who { display: inline-flex; vertical-align: middle; margin: 0 8px; max-width: 60%; font-size: 28px; }
+[data-style="text"] .reward { margin-top: 5px; font-size: 20px; }

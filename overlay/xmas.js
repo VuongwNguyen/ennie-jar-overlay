@@ -6,7 +6,7 @@
 //   the glass, glints on it, snow on the rim with icicles under it;
 // - now and then Santa's sleigh flies past above the jar, and always when a big gift lands, with his laugh
 //   (media/santa_laugh.mp3) and sleigh bells (media/sleigh_bells.mp3) ringing all the way across (sfx.js);
-//   once it has gone, "Merry Christmas" is written in gold across the sky and comes apart into glitter;
+//   a trail of light behind its runners, with bursts of stars going off in it just behind the sleigh;
 // - outside on the left, a little snowy yard: a big decorated Christmas tree with twinkling lights and a
 //   shining star, presents under it, a lantern and a candy cane in the snow;
 // - its wooden stand gets a cap of snow and a plaque counting down the days to Christmas; little pine trees, presents and
@@ -236,6 +236,7 @@
   }
 
   // ---------- Outside the glass, in front: the stand, greenery, a bell on the bow ----------
+  let elvesFor = () => {}, lightTree = () => {}, testTree = () => {}, testPile = () => {};
   const decor = el("svg", { class: "jar-svg front xmas-decor", viewBox: "-14 -14 300 390", width: 300, height: 390, "aria-hidden": "true" });
   decor.style.zIndex = 9;
   wrap.append(decor);
@@ -315,8 +316,8 @@
     // Outside on the left, behind the little tree on the stand: a snowy yard with a big Christmas tree.
     const yard = el("g", { class: "xmas-yard" }, decor);
     decor.prepend(yard);
-    el("path", { d: "M-132 378 C-130 364 -112 360 -92 363 C-70 358 -46 361 -26 364 C-14 366 -4 368 2 372 L2 380 L-132 380Z", fill: "url(#xSnow)", stroke: "#cfe3f3", "stroke-width": 0.8 }, yard);
-    const treeLights = [];
+    el("path", { d: "M-240 380 C-238 368 -228 362 -214 364 C-200 360 -190 363 -168 362 C-148 360 -128 362 -112 361 C-102 360 -96 362 -92 363 C-70 358 -46 361 -26 364 C-14 366 -4 368 2 372 L2 381 L-240 381Z", fill: "url(#xSnow)", stroke: "#cfe3f3", "stroke-width": 0.8 }, yard);
+    const treeLights = [], lightTier = [];
     let treeStar = null;
     {
       const x = -62, base = 370, h = 172, top = base - h, step = (h - 14) / 5.6;
@@ -349,6 +350,7 @@
         for (let k = 0; k < 3 + i; k++) {
           const y = t0 + (t1 - t0) * random(0.3, 0.9), spread = half * ((y - t0) / (t1 - t0)) * 0.85;
           treeLights.push(el("circle", { cx: x + random(-spread, spread), cy: y, r: 1.9, fill: LIGHTS[(i * 3 + k) % LIGHTS.length], stroke: "#fff", "stroke-width": 0.4 }, tree));
+          lightTier.push(i);
         }
       });
       // The star on top, with a glow behind it.
@@ -371,10 +373,67 @@
     el("rect", { x: -7, y: -5, width: 14, height: 3, rx: 1, fill: "#2c3e50" }, lantern);
     el("path", { d: "M-7 -24 C-4 -28 4 -28 7 -24", fill: "none", stroke: "#fff", "stroke-width": 2, "stroke-linecap": "round" }, lantern);
     if (!still) {
-      treeLights.forEach((light, i) => gsap.to(light, { opacity: 0.25, duration: random(0.5, 0.9), ease: "steps(1)", yoyo: true, repeat: -1, delay: (i % 3) * 0.4 }));
+      treeLights.forEach((light, i) => { light.twinkle = gsap.to(light, { opacity: 0.25, duration: random(0.5, 0.9), ease: "steps(1)", yoyo: true, repeat: -1, delay: (i % 3) * 0.4 }); });
       gsap.to(treeStar, { scale: 1.15, duration: 1.2, ease: "sine.inOut", yoyo: true, repeat: -1, transformOrigin: "50% 50%" });
       gsap.to(lantern.querySelector(".lantern-glow"), { opacity: 0.15, duration: 0.3, ease: "steps(2)", yoyo: true, repeat: -1, repeatDelay: 1.5 });
     }
+
+
+    // Likes light the tree: every LIKES_PER_TIER of the live's likes light one more tier of its lights, from
+    // the bottom up; with all five lit the star bursts into light, and the next round starts dark again. Until
+    // the first likes come (no live yet) it is lit all over. A little sign under the tree says how it goes.
+    const LIKES_PER_TIER = 1000, TIERS = 5;
+    const sign = el("g", { transform: "translate(-62 382)", class: "xmas-like-sign" }, yard);
+    el("rect", { x: -48, y: -7, width: 96, height: 13, rx: 6.5, fill: "#7a4a22", stroke: "#4e2e14", "stroke-width": 0.8 }, sign);
+    const signWords = el("text", { y: 2.4, "text-anchor": "middle", fill: "#ffe9a8", "font-size": 6.6, "font-weight": 700, "font-family": "'Segoe UI', system-ui, sans-serif" }, sign);
+    // Kept inside the sign however long the words are.
+    const signSay = text => {
+      signWords.textContent = text;
+      signWords.removeAttribute("textLength");
+      if (signWords.getComputedTextLength?.() > 88) {
+        signWords.setAttribute("textLength", 88);
+        signWords.setAttribute("lengthAdjust", "spacingAndGlyphs");
+      }
+    };
+    signSay("❤ Thả tim thắp sáng cây thông");
+    let litTiers = TIERS, likeRound = -1, celebrating = false, treeDemo = false, lastLikes = 0;
+    const setTier = (light, on) => {
+      light.style.filter = on ? "" : "grayscale(1) brightness(.55)";
+      if (on) light.twinkle?.resume(); else { light.twinkle?.pause(); gsap.set(light, { opacity: 0.6 }); }
+    };
+    // The live's total, kept while a celebration or a test is showing and painted after it.
+    lightTree = total => {
+      lastLikes = total;
+      if (!celebrating && !treeDemo) paintTree(total);
+    };
+    const paintTree = total => {
+      const round = Math.floor(total / (LIKES_PER_TIER * TIERS));
+      const lit = Math.floor((total % (LIKES_PER_TIER * TIERS)) / LIKES_PER_TIER);
+      const firstTime = likeRound < 0;
+      // A new round: the tree was just completed.
+      if (!firstTime && round > likeRound && !still) {
+        treeLights.forEach(light => setTier(light, true));
+        gsap.fromTo(treeStar, { scale: 1 }, { scale: 2.2, duration: 0.5, yoyo: true, repeat: 3, ease: "sine.inOut", transformOrigin: "50% 50%" });
+        for (let i = 0; i < 4; i++) gsap.delayedCall(i * 0.35, () => twinkle(-62 + random(-40, 40), random(200, 330), yard, 2));
+        window.burstSfx?.fanfare?.();
+        signSay("✨ Cây thông sáng rực rồi! Cảm ơn cả nhà ❤");
+        celebrating = true;
+        gsap.delayedCall(8, () => { celebrating = false; litTiers = -1; paintTree(treeDemo ? total : Math.max(total, lastLikes)); });
+        likeRound = round;
+        return;
+      }
+      likeRound = round;
+      if (lit === litTiers) return;
+      const more = lit > litTiers && !firstTime;
+      litTiers = lit;
+      treeLights.forEach((light, k) => {
+        const on = TIERS - 1 - lightTier[k] < lit;
+        setTier(light, on);
+        if (on && more && TIERS - 1 - lightTier[k] === lit - 1) gsap.fromTo(light, { attr: { r: 4 } }, { attr: { r: 1.9 }, duration: 0.6, ease: "back.out(3)" });
+      });
+      if (more) twinkle(-62, 370 - (lit - 0.5) * 30, yard, 1.5);
+      signSay(`❤ Thả tim thắp cây thông: ${lit}/${TIERS}`);
+    };
 
     // On the stand, at either end: pine trees, presents and candy canes.
     pineTree(decor, -2, 352, 0.95);
@@ -384,6 +443,154 @@
     candyCane(decor, 236, 352, 0.85, -10);
     present(decor, 252, 352, 20, 16, "#f2c94c", "#d8323f", -4);
     pineTree(decor, 276, 352, 1.05);
+
+    // ---------- More of the snowy yard, further out on the left ----------
+    // A pile of presents that grows with the coins in this session, and little elves who carry presents
+    // from the Christmas tree into the jar when gifts come in.
+    const twinkle = (x, y, parent = decor, size = 1) => {
+      if (still) return;
+      const COLOURS = ["#ffe08a", "#ffffff", "#fff3b0", "#bfe6ff", "#ffd76a"];
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2, d = random(8, 16) * size;
+        const dot = el("circle", { cx: x, cy: y, r: random(1, 2) * size, fill: COLOURS[i % COLOURS.length] }, parent);
+        gsap.to(dot, { attr: { cx: x + Math.cos(a) * d, cy: y + Math.sin(a) * d }, opacity: 0, duration: random(0.5, 0.8), ease: "power2.out", onComplete: () => dot.remove() });
+      }
+    };
+    // Moves an svg group about by hand (its transform attribute), as GSAP's own transforms get confused
+    // inside the scaled svg: x, y, a turn r, a size s and a flip (1 or -1, facing right or left).
+    const mover = (node, state) => ({
+      r: 0, s: 1, flip: 1, ...state, node,
+      update() {
+        node.setAttribute("transform", `translate(${this.x.toFixed(1)} ${this.y.toFixed(1)}) rotate(${this.r.toFixed(1)}) scale(${(Math.sign(this.flip) || 1) * this.s} ${this.s})`);
+      }
+    });
+
+    // The pile of presents: one more for each of these totals reached, bottom row first.
+    const PILE_AT = [50, 150, 300, 500, 800, 1200, 1700, 2300, 3000, 4000, 5500, 7500];
+    const PILE_SPOTS = [[-214, 373], [-192, 374], [-170, 373], [-148, 374], [-203, 355], [-181, 356], [-159, 355],
+      [-203, 337], [-181, 338], [-159, 337], [-192, 319], [-170, 320]];
+    const PILE_LOOKS = [["#d8323f", "#f2c94c"], ["#2f8a50", "#f2c94c"], ["#3a7bd5", "#ffffff"], ["#f2c94c", "#d8323f"],
+      ["#8e44ad", "#f2c94c"], ["#ffffff", "#d8323f"], ["#d8323f", "#ffffff"], ["#2f8a50", "#d8323f"]];
+    const pile = el("g", { class: "xmas-pile" }, yard);
+    const piled = [];
+    let pileReady = false;
+    let pileDemo = false, lastCoins = 0;
+    window.jarDecorCoins = total => {
+      lastCoins = total;
+      if (!pileDemo) stackPile(total);
+    };
+    const stackPile = total => {
+      const want = PILE_AT.filter(at => total >= at).length;
+      while (piled.length > want) piled.pop().remove();
+      while (piled.length < want) {
+        const i = piled.length, [x, y] = PILE_SPOTS[i], [box, ribbon] = PILE_LOOKS[i % PILE_LOOKS.length];
+        const holder = el("g", {}, pile);
+        present(holder, 0, 0, 18 + (i % 3) * 2, 14 + (i % 2) * 2, box, ribbon, random(-6, 6));
+        piled.push(holder);
+        const fall = mover(holder, { x, y: y - 70 });
+        // Restoring the pile when the page opens: no fuss; a new present drops on with a sparkle.
+        if (still || !pileReady) { fall.y = y; fall.update(); continue; }
+        fall.update();
+        gsap.to(fall, { y, duration: 0.6, ease: "bounce.out", delay: (piled.length - 1 - i) * 0.2, onUpdate: () => fall.update(), onComplete: () => twinkle(x, y - 8, yard) });
+      }
+    };
+    setTimeout(() => { pileReady = true; }, 3000);
+    // "Thử tính năng Noel" on the control page: the pile growing to the top, then back to what it was.
+    testPile = () => {
+      if (pileDemo) return;
+      pileDemo = true;
+      stackPile(0);
+      PILE_AT.forEach((at, i) => gsap.delayedCall(0.4 + i * 0.35, () => stackPile(at)));
+      gsap.delayedCall(9, () => { pileDemo = false; stackPile(lastCoins); });
+    };
+    // The same for the tree: lit tier by tier, its celebration, then back.
+    testTree = () => {
+      if (treeDemo || celebrating) return;
+      treeDemo = true;
+      likeRound = 0;
+      litTiers = -1;
+      for (let i = 0; i <= TIERS; i++) gsap.delayedCall(0.2 + i * 0.9, () => paintTree(i * LIKES_PER_TIER));
+      gsap.delayedCall(0.2 + TIERS * 0.9 + 10, () => {
+        treeDemo = false;
+        likeRound = -1;
+        litTiers = -1;
+        if (lastLikes > 0) return paintTree(lastLikes);
+        litTiers = TIERS;
+        treeLights.forEach(light => setTier(light, true));
+        signSay("❤ Thả tim thắp sáng cây thông");
+      });
+    };
+
+    // Elves: when a gift comes in, little elves run out from behind the Christmas tree with presents, hop
+    // up onto the stand and toss them into the jar's mouth, then run back. One for a small gift, two for a
+    // bigger one, three for the biggest.
+    const elves = el("g", { class: "xmas-elves" }, decor);
+    const ELF = `
+      <path d="M-4 -7 L-4 0 M3 -7 L3 0" stroke="#ffffff" stroke-width="3.2"/>
+      <path d="M-4 -6 L-4 -4.5 M-4 -2.5 L-4 -1 M3 -6 L3 -4.5 M3 -2.5 L3 -1" stroke="#d6263a" stroke-width="3.2"/>
+      <path d="M-6.5 0.5 Q-5 -1.5 -2 -0.5 L-2 1.2 L-6 1.2 Q-8 1 -6.5 0.5Z M1 -0.5 Q4 -1.5 6 0 Q8 1 5 1.2 L1 1.2Z" fill="#1f6b3e" stroke="#123f24" stroke-width=".6"/>
+      <path d="M-6 -17 L6 -17 L8 -6 L5 -7.5 L2.5 -5.5 L0 -7.5 L-2.5 -5.5 L-5 -7.5 L-8 -6Z" fill="#2f8a50" stroke="#174d2a" stroke-width=".8"/>
+      <rect x="-7" y="-10.5" width="14" height="2.2" fill="#2c1d12"/><rect x="-1.6" y="-11" width="3.2" height="3.2" fill="none" stroke="#f2c94c" stroke-width="1"/>
+      <path d="M-5.5 -21 L-11 -25 L-6 -23.5Z M5.5 -21 L11 -25 L6 -23.5Z" fill="#ffd2ae" stroke="#c99674" stroke-width=".5"/>
+      <circle cy="-21.5" r="6" fill="#ffd9b8" stroke="#c99674" stroke-width=".6"/>
+      <circle cx="-2.2" cy="-22" r=".9" fill="#2c1d12"/><circle cx="2.2" cy="-22" r=".9" fill="#2c1d12"/>
+      <circle cx="-3.6" cy="-19.8" r="1.2" fill="#ff9bb0" opacity=".8"/><circle cx="3.6" cy="-19.8" r="1.2" fill="#ff9bb0" opacity=".8"/>
+      <path d="M-1.6 -19.4 Q0 -18 1.6 -19.4" fill="none" stroke="#8a3b2a" stroke-width=".7" stroke-linecap="round"/>
+      <path d="M-6.5 -25.5 Q-2 -40 9 -36 Q2 -34 6.5 -25.5Z" fill="#d6263a" stroke="#7e0d16" stroke-width=".7"/>
+      <rect x="-7.5" y="-27" width="15" height="3" rx="1.4" fill="#ffffff"/>
+      <circle cx="9.5" cy="-36" r="2" fill="#f2c94c" stroke="#8a5a12" stroke-width=".5"/>`;
+    let elvesOut = 0;
+    const MOUTH_AT = { x: 75, y: 20 };
+    function sendElf(delay) {
+      if (still || elvesOut >= 4) return;
+      elvesOut++;
+      const elf = el("g", {}, elves);
+      // Drawn about 26 tall, shown half as big again.
+      const body = el("g", {}, el("g", { transform: "scale(1.5)" }, elf));
+      body.innerHTML = ELF;
+      const [box, ribbon] = PILE_LOOKS[Math.floor(random(0, PILE_LOOKS.length))];
+      const gift = el("g", {}, body);
+      present(gift, 0, 0, 11, 8, box, ribbon);
+      const giftAt = mover(gift, { x: 0, y: -7 });
+      giftAt.update();
+      // Arms holding the present out in front.
+      el("path", { d: "M-5 -14 L-4 -10 M5 -14 L4 -10", stroke: "#2f8a50", "stroke-width": 2.6, "stroke-linecap": "round" }, body);
+      const me = mover(elf, { x: -62 + random(-8, 8), y: 372, s: 0 });
+      me.update();
+      const step = { b: 0 };
+      // A little hop at each step as it runs.
+      const run = gsap.to(step, { b: 1, duration: 0.14, yoyo: true, repeat: -1, ease: "sine.inOut",
+        onUpdate: () => body.setAttribute("transform", `translate(0 ${(-step.b * 2).toFixed(2)}) rotate(${((step.b - 0.5) * 6).toFixed(1)})`) });
+      const move = () => me.update();
+      gsap.timeline({ delay, onComplete: () => { run.kill(); elf.remove(); elvesOut--; } })
+        // Out from behind the tree, and off to the stand.
+        .to(me, { s: 1, duration: 0.25, ease: "back.out(2)", onUpdate: move })
+        .to(me, { x: -6, duration: 1.3, ease: "none", onUpdate: move })
+        // Up onto the stand.
+        .to(me, { keyframes: { y: [372, 336, 350] }, x: 10, duration: 0.45, ease: "sine.inOut", onUpdate: move })
+        // A crouch, then the present is tossed up into the jar's mouth.
+        .to(me, { s: 0.85, duration: 0.15, ease: "sine.in", onUpdate: move })
+        .to(me, { s: 1, duration: 0.12, onUpdate: move })
+        .add(() => {
+          const from = { x: me.x, y: me.y - 12 }, t = { p: 0 };
+          giftAt.s = 1.5;
+          elves.append(gift);
+          gsap.to(t, { p: 1, duration: 0.8, ease: "none", onUpdate: () => {
+            giftAt.x = from.x + (MOUTH_AT.x - from.x) * t.p;
+            giftAt.y = from.y + (MOUTH_AT.y - from.y) * t.p - Math.sin(Math.PI * t.p) * 90;
+            giftAt.r = t.p * 360;
+            giftAt.s = 1.5 - t.p * 0.7;
+            giftAt.update();
+          }, onComplete: () => { gift.remove(); twinkle(MOUTH_AT.x, MOUTH_AT.y + 6); } });
+        })
+        // A happy jump, then back down and off behind the tree.
+        .to(me, { keyframes: { y: [350, 338, 350] }, duration: 0.35, ease: "sine.inOut", onUpdate: move }, "+=0.3")
+        .to(me, { flip: -1, duration: 0.01, onUpdate: move })
+        .to(me, { keyframes: { y: [350, 338, 372] }, x: -8, duration: 0.45, ease: "sine.inOut", onUpdate: move })
+        .to(me, { x: -62, duration: 1.2, ease: "none", onUpdate: move })
+        .to(me, { s: 0, duration: 0.2, ease: "back.in(2)", onUpdate: move });
+    }
+    elvesFor = tier => { for (let i = 0; i <= tier; i++) sendElf(i * 0.45); };
   }
 
   // A jingle bell hanging from the big bow's knot (overlay.html: the bow at translate(212 22)).
@@ -499,9 +706,10 @@
     sky.append(sleigh);
     // How wide it is drawn (in .jar-wrap units), from the 1000 x 435 picture: about 85% of the width of the
     // frame it flies across (the whole source on live.html), so it is big on any layout; set at each flight.
+    // With a box of its own on the layout page, as tall as that (below).
     let W_SLEIGH = 600, SCALE = W_SLEIGH / 1000, H_SLEIGH = W_SLEIGH * 0.435;
-    const sizeSleigh = frameWidth => {
-      W_SLEIGH = Math.round(Math.max(500, Math.min(1400, frameWidth * 0.85)));
+    const sizeSleigh = (frameWidth, width = Math.max(500, Math.min(1400, frameWidth * 0.85))) => {
+      W_SLEIGH = Math.round(width);
       SCALE = W_SLEIGH / 1000;
       H_SLEIGH = W_SLEIGH * 0.435;
       sleigh.style.width = `${W_SLEIGH}px`;
@@ -515,7 +723,7 @@
     const sizeTeam = () => team3d?.resize(W_SLEIGH, H_SLEIGH, (wrap.getBoundingClientRect().width / wrap.offsetWidth || 1) * 1.1);
     import("/xmas-sleigh3d.js")
       .then(module => module.createSleigh3D(sleigh.querySelector(".sleigh-3d")))
-      .then(team => { team3d = team; sizeTeam(); addEventListener("resize", sizeTeam); })
+      .then(team => { team3d = team; sizeTeam(); addEventListener("resize", sizeTeam); standStill(); })
       .catch(error => console.warn("Santa's sleigh could not be drawn:", error));
     function drawTeam(time) {
       team3d.render(time);
@@ -545,13 +753,108 @@
     }
     // Where things are on the sleigh, in .jar-wrap units, from its picture's units.
     // (The sleigh grows and shrinks about its middle as it comes closer and goes away.)
+    // (It is also tilted about its middle, nose down on the way in and up on the way out.)
     const onSleigh = (px, py) => {
-      const k = gsap.getProperty(sleigh, "scale");
+      const k = gsap.getProperty(sleigh, "scale"), turn = (gsap.getProperty(sleigh, "rotation") * Math.PI) / 180;
+      const dx = (px * SCALE - W_SLEIGH / 2) * k, dy = (py * SCALE - H_SLEIGH / 2) * k;
       return {
-        x: gsap.getProperty(sleigh, "x") + W_SLEIGH / 2 + (px * SCALE - W_SLEIGH / 2) * k,
-        y: gsap.getProperty(sleigh, "y") + H_SLEIGH / 2 + (py * SCALE - H_SLEIGH / 2) * k
+        x: gsap.getProperty(sleigh, "x") + W_SLEIGH / 2 + dx * Math.cos(turn) - dy * Math.sin(turn),
+        y: gsap.getProperty(sleigh, "y") + H_SLEIGH / 2 + dx * Math.sin(turn) + dy * Math.cos(turn)
       };
     };
+
+    // The runners' trail: two bands of aurora behind the sleigh, one from each runner, soft-edged and
+    // shimmering through green, sky blue, violet and pink, the colours drifting along them; widest and
+    // brightest at the sleigh, rippling more and more and fading away to nothing TRAIL_LIFE seconds behind
+    // it, the two bands weaving about each other. Once the sleigh has gone they dissolve where they are,
+    // from the far end (the left) to the near end (the right), over FADE_OUT seconds.
+    const TRAIL_LIFE = 3.5, FADE_OUT = 1.6;
+    const trailSvg = document.createElementNS(NS, "svg");
+    trailSvg.setAttribute("class", "xmas-trail");
+    trailSvg.innerHTML = `<defs>${[0, 1].map(i => `<linearGradient id="xmas-trail-glow${i}" gradientUnits="userSpaceOnUse"></linearGradient><linearGradient id="xmas-trail-core${i}" gradientUnits="userSpaceOnUse"></linearGradient>`).join("")}</defs>`
+      + [1, 0].map(i => `<path class="glow" fill="url(#xmas-trail-glow${i})"/><path class="core" fill="url(#xmas-trail-core${i})"/>`).join("");
+    sky.insertBefore(trailSvg, sleigh);
+    const ribbons = [0, 1].map(i => ({
+      glow: trailSvg.querySelectorAll(".glow")[1 - i], core: trailSvg.querySelectorAll(".core")[1 - i],
+      glowFill: trailSvg.querySelector(`#xmas-trail-glow${i}`), coreFill: trailSvg.querySelector(`#xmas-trail-core${i}`)
+    }));
+    const tracks = [[], []];
+    let trailOn = false, lastBurst = 0, lastMark = 0, gone = null;
+    // A ribbon round the line through pts (tail first), width(u) wide at each point (u: 0 at the tail, 1 at
+    // the head), moved off the line by shift(u) (across it).
+    function ribbon(pts, width, shift = () => 0) {
+      const one = [], other = [];
+      pts.forEach((p, k) => {
+        const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)];
+        let nx = -(b.y - a.y), ny = b.x - a.x;
+        const len = Math.hypot(nx, ny) || 1;
+        const u = k / (pts.length - 1), w = width(u) / 2, off = shift(u);
+        nx /= len; ny /= len;
+        const cx = p.x + nx * off, cy = p.y + ny * off;
+        one.push(`${(cx + nx * w).toFixed(1)} ${(cy + ny * w).toFixed(1)}`);
+        other.push(`${(cx - nx * w).toFixed(1)} ${(cy - ny * w).toFixed(1)}`);
+      });
+      return `M${one.join("L")}L${other.reverse().join("L")}Z`;
+    }
+    // How bright the trail is at u along it (0 at the tail, 1 at the sleigh), and once it has gone, how
+    // much of it is left: dissolving from the tail first.
+    const smooth = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    function shade(fill, colour, tail, head, strength, fadeAt) {
+      // colour(u): the colour at u along it.
+      fill.setAttribute("x1", tail.x.toFixed(1)); fill.setAttribute("y1", tail.y.toFixed(1));
+      fill.setAttribute("x2", head.x.toFixed(1)); fill.setAttribute("y2", head.y.toFixed(1));
+      let stops = "";
+      for (let k = 0; k <= 8; k++) {
+        const u = k / 8;
+        const a = smooth(u / 0.75) * strength * (fadeAt == null ? 1 : smooth((u - fadeAt) / 0.35));
+        stops += `<stop offset="${u}" stop-color="${colour(u)}" stop-opacity="${a.toFixed(3)}"/>`;
+      }
+      fill.innerHTML = stops;
+    }
+    function drawTrail(time) {
+      // A point every 1/30 s, and the sleigh's runners where they are now on the end, so the ribbon is
+      // always joined to them.
+      const now = flying && points?.runners ? points.runners.map(point => ({ ...onSleigh(point.x, point.y), t: time })) : null;
+      if (now && time - lastMark > 1 / 30) {
+        lastMark = time;
+        now.forEach((p, i) => tracks[i].push(p));
+      }
+      // Bursts of stars going off in the trail just behind the sleigh, one every 0.7 s or so, as it flies.
+      const near = tracks[0];
+      if (now && near.length > 5 && time - lastBurst > random(0.55, 0.85)) {
+        lastBurst = time;
+        const at = near[near.length - 5];
+        starBurst(at.x, at.y, W_SLEIGH * random(0.06, 0.09));
+      }
+      if (flying) gone = null;
+      else if (!gone) gone = time;
+      const fade = gone == null ? null : (time - gone) / FADE_OUT;
+      if (fade == null) for (const track of tracks) while (track.length && track[0].t < time - TRAIL_LIFE) track.shift();
+      const widest = Math.max(14, W_SLEIGH * 0.03);
+      tracks.forEach((track, i) => {
+        const pts = now ? [...track, now[i]] : track;
+        const r = ribbons[i];
+        if (pts.length < 3 || (fade != null && fade >= 1)) { r.glow.removeAttribute("d"); r.core.removeAttribute("d"); return; }
+        // Once gone, the dissolving front moves from just behind the tail to past the head.
+        const fadeAt = fade == null ? null : -0.35 + fade * 1.35;
+        // The far runner's band a little fainter, under the near one's, rippling the other way about it and
+        // a little further round the colours.
+        const strength = i ? 0.75 : 1, phase = i ? Math.PI : 0, hueShift = i ? 70 : 0;
+        const spread = fade == null ? 1 : 1 + fade * 0.6;
+        const wave = u => widest * 0.9 * (1 - u) * Math.sin(u * 9 - time * 2.6 + phase);
+        // Green at the sleigh, through sky blue and violet to pink at the tail, the colours drifting along.
+        const hue = (u, light) => `hsl(${(150 + (1 - u) * 170 + 25 * Math.sin(time * 0.9 + u * 4) + hueShift) % 360}, 95%, ${light}%)`;
+        r.glow.setAttribute("d", ribbon(pts, u => widest * 2.2 * spread * (0.3 + 0.7 * u), wave));
+        r.core.setAttribute("d", ribbon(pts, u => widest * 0.7 * spread * (0.2 + 0.8 * u), wave));
+        shade(r.glowFill, u => hue(u, 62), pts[0], pts.at(-1), 0.6 * strength, fadeAt);
+        shade(r.coreFill, u => hue(u, 82), pts[0], pts.at(-1), 0.9 * strength, fadeAt);
+      });
+      if (fade != null && fade >= 1) {
+        tracks[0].length = 0; tracks[1].length = 0;
+        gsap.ticker.remove(drawTrail); trailOn = false;
+      }
+    }
+    const startTrail = () => { if (!trailOn) { trailOn = true; gsap.ticker.add(drawTrail); } };
     let lastDust = 0;
     function trail(time) {
       if (time - lastDust < 0.025) return;
@@ -595,44 +898,6 @@
         .to(gift, { y: MOUTH.y + half, scale: 0.4, opacity: 0, duration: 0.5, ease: "power1.in" });
     }
 
-    // After the sleigh has gone: "Merry Christmas" is written across the sky where it flew, in gold, as if
-    // in its stardust; it glitters a moment, then comes apart into glitter and snow that drift down onto the
-    // snow globe, and the snow in the globe whirls up as it lands.
-    function afterPass(cx, cy) {
-      const words = document.createElement("div");
-      words.className = "xmas-skytext";
-      words.textContent = "Merry Christmas";
-      words.style.fontSize = `${Math.max(36, W_SLEIGH * 0.15).toFixed(0)}px`;
-      sky.append(words);
-      const w = words.offsetWidth, h = words.offsetHeight;
-      const left = cx - w / 2, edge = { p: 0 };
-      // The bright point of light that writes the words, ahead of them.
-      const pen = document.createElement("div");
-      pen.className = "xmas-skypen";
-      sky.append(pen);
-      const penSize = h * 0.9;
-      gsap.set(pen, { width: penSize, height: penSize, x: left - penSize / 2, y: cy - penSize / 2, opacity: 0, scale: 1 });
-      gsap.set(words, { x: left, y: cy - h / 2, opacity: 1, scale: 1, clipPath: "inset(-40% 100% -40% -5%)", transformOrigin: "50% 50%" });
-      window.burstSfx?.fanfare?.();
-      gsap.timeline({ onComplete: () => { words.remove(); pen.remove(); } })
-        // Written from left to right by the point of light, sparks flying from it.
-        .to(pen, { opacity: 1, duration: 0.15 }, 0)
-        .to(words, { clipPath: "inset(-40% -5% -40% -5%)", duration: 1.3, ease: "power1.inOut" }, 0)
-        .to(edge, { p: 1, duration: 1.3, ease: "power1.inOut", onUpdate: () => {
-          const ex = left + w * edge.p, ey = cy + Math.sin(edge.p * 18) * h * 0.18;
-          gsap.set(pen, { x: ex - penSize / 2, y: ey - penSize / 2, scale: 0.85 + Math.random() * 0.4 });
-          for (let i = 0; i < 4; i++) sparkle(ex + random(-6, 6), ey + random(-h * 0.3, h * 0.3), { spread: 1.4, fall: 60, life: 1.2 });
-        } }, 0)
-        .to(pen, { scale: 3, opacity: 0, duration: 0.35, ease: "power2.out" }, 1.3)
-        // Bursts of stars at both ends and in the middle as it is finished, and again while it shines.
-        .add(() => { starBurst(left + w * 0.05, cy, h); starBurst(cx, cy, h * 1.3); starBurst(left + w * 0.95, cy, h); window.burstSfx?.sparkle?.(); }, 1.3)
-        .to(words, { scale: 1.08, duration: 0.5, ease: "sine.inOut", yoyo: true, repeat: 3 }, 1.4)
-        .add(() => { starBurst(left + w * random(0.2, 0.45), cy - h * 0.2, h * 0.8); starBurst(left + w * random(0.55, 0.8), cy + h * 0.1, h * 0.8); }, 2.3)
-        // Then it comes apart into a shower of glitter and snow onto the snow globe.
-        .add(() => { for (let i = 0; i < 90; i++) glitterDown(left + random(0, w), cy + random(-h * 0.4, h * 0.4)); window.burstSfx?.done?.(); }, 3.4)
-        .to(words, { opacity: 0, scale: 1.15, duration: 0.7, ease: "sine.in" }, 3.4)
-        .add(() => swirlGlobe(2), 4.5);
-    }
     // A burst of stars: sparks flying out all round from (x, y), and a ring of light spreading.
     function starBurst(x, y, size) {
       for (let i = 0; i < 18; i++) {
@@ -645,24 +910,48 @@
       gsap.set(ring, { width: size, height: size, x: x - size / 2, y: y - size / 2, scale: 0.2, opacity: 1 });
       gsap.to(ring, { scale: 2.2, opacity: 0, duration: 0.9, ease: "power2.out", onComplete: () => ring.remove() });
     }
-    // One bit of the words coming apart: a glint or a flake drifting down, swaying, into the jar's mouth.
-    function glitterDown(x, y) {
-      const bit = document.createElement("span");
-      bit.className = "sleigh-dust";
-      const pick = list => list[Math.floor(Math.random() * list.length)];
-      bit.textContent = pick(["✦", "❄", "•", "★", "❅", "•"]);
-      bit.style.color = pick(["#ffe08a", "#ffffff", "#fff3b0", "#ffd76a", "#dff4ff"]);
-      sky.append(bit);
-      const toX = random(30, 290), toY = random(40, 120), duration = random(1.1, 1.8);
-      gsap.set(bit, { x, y, scale: random(0.7, 1.4), opacity: 1, rotation: random(0, 90) });
-      gsap.timeline({ onComplete: () => bit.remove() })
-        .to(bit, { x: toX, y: toY, rotation: `+=${random(120, 360)}`, duration, ease: "power1.in" }, 0)
-        .to(bit, { keyframes: { xPercent: [0, 120, -80, 0] }, duration, ease: "sine.inOut" }, 0)
-        .to(bit, { opacity: 0, scale: 0.4, duration: 0.4, ease: "sine.in" }, duration - 0.4);
-    }
-
+    // The layout page's copy never starts a round: it would show on the live.
+    const PREVIEW = new URLSearchParams(location.search).has("preview");
     let flying = false;
-    flySleigh = () => {
+    // Where it flies on live.html, set on the layout page ("Xe ông già Noel"): the box it crosses, in this page's
+    // pixels, "off" when that part is hidden, or null on a page of its own (above the jar then, across the frame).
+    // It is as big as fits in the box. A side of the box at the edge of the screen is flown through; at a side
+    // inside the screen it appears or fades away.
+    const boxFrom = list => (list.length === 4 && list.every(Number.isFinite) ? { x: list[0], y: list[1], w: list[2], h: list[3] } : null);
+    const asked = new URLSearchParams(location.search).get("sleigh");
+    let flight = asked === "off" ? "off" : asked ? boxFrom(asked.split(",").map(Number)) : null;
+    const crossing = () => {
+      fitSky();
+      const box = wrap.getBoundingClientRect(), s = box.width / wrap.offsetWidth || 1;
+      sizeSleigh(0, Math.max(80, Math.min((flight.h * 0.81) / 0.435, flight.w * 0.96) / s));
+      const left = (flight.x - box.left) / s, right = (flight.x + flight.w - box.left) / s, top = (flight.y - box.top) / s;
+      const through = [flight.x <= 0, flight.x + flight.w >= innerWidth];
+      return {
+        x0: through[0] ? Math.min(left, -box.left / s) - W_SLEIGH - 20 : left - W_SLEIGH / 2,
+        x1: through[1] ? Math.max(right, (innerWidth - box.left) / s) + 10 : right - W_SLEIGH / 2,
+        yHigh: top, yLow: top + flight.h / s - H_SLEIGH, through,
+        middle: { x: (left + right - W_SLEIGH) / 2, y: top + (flight.h / s - H_SLEIGH) / 2 }
+      };
+    };
+    // On the layout page it stands still in the middle of its box.
+    function standStill() {
+      if (!PREVIEW || !team3d) return;
+      if (!flight || flight === "off") return gsap.set(sleigh, { opacity: 0 });
+      const { middle } = crossing();
+      gsap.set(sleigh, { x: middle.x, y: middle.y, scale: 1, rotation: 0, opacity: 1, transformOrigin: "50% 50%" });
+      team3d.render(1);
+    }
+    addEventListener("message", event => {
+      if (event.origin !== location.origin || event.data?.type !== "sleigh") return;
+      const { box } = event.data;
+      flight = box === "off" ? "off" : box ? boxFrom([box.x, box.y, box.w, box.h]) : null;
+      standStill();
+    });
+    addEventListener("resize", standStill);
+    flySleigh = (golden = false) => {
+      if (PREVIEW) return standStill();
+      // Hidden on the layout page: he does not come, but his golden present still does.
+      if (flight === "off") { if (golden) socket.emit("xmas-catch-open"); return; }
       if (flying || !team3d) return;
       flying = true;
       fitSky();
@@ -676,13 +965,14 @@
       const frameTop = (frame.top - box0.top) / s0;
       // Across the whole frame, from its left edge to its right (not only the falling snow's stretch).
       const frameLeft = (frame.left - box0.left) / s0, frameRight = (frame.right - box0.left) / s0;
-      sizeSleigh(frameRight - frameLeft);
+      const own = flight ? crossing() : null;
+      if (!own) sizeSleigh(frameRight - frameLeft);
       // It comes in high and far (smaller), swoops down over the jar, and climbs away again: the lowest it
       // goes is just above the sticker, the highest the top of the frame.
-      const yLow = Math.max(frameTop + 22, Math.min(top, stickerTop - H_SLEIGH) - 64);
+      const yLow = own ? own.yLow : Math.max(frameTop + 22, Math.min(top, stickerTop - H_SLEIGH) - 64);
       const FAR = 0.75;
-      const yHigh = Math.max(frameTop + 10 - H_SLEIGH * (1 - FAR) / 2, yLow - 90);
-      const x0 = Math.min(left, frameLeft) - W_SLEIGH - 20, x1 = Math.max(right, frameRight) + 10, LENGTH = 9;
+      const yHigh = own ? own.yHigh : Math.max(frameTop + 10 - H_SLEIGH * (1 - FAR) / 2, yLow - 90);
+      const x0 = own ? own.x0 : Math.min(left, frameLeft) - W_SLEIGH - 20, x1 = own ? own.x1 : Math.max(right, frameRight) + 10, LENGTH = 9;
       const path = { p: 0 };
       const place = () => {
         const arc = Math.sin(Math.PI * path.p);
@@ -691,7 +981,8 @@
         const y = yHigh + (yLow - yHigh) * arc;
         // Leaning with the way it is going: nose down on the way in, up on the way out.
         const slope = ((yLow - yHigh) * Math.PI * Math.cos(Math.PI * path.p)) / (x1 - x0);
-        gsap.set(sleigh, { x, y, scale: k, rotation: (Math.atan(slope) * 180) / Math.PI * 0.9 });
+        const seen = Math.min(1, own && !own.through[0] ? path.p / 0.15 : 1, own && !own.through[1] ? (1 - path.p) / 0.15 : 1);
+        gsap.set(sleigh, { x, y, scale: k, rotation: (Math.atan(slope) * 180) / Math.PI * 0.9, opacity: seen });
       };
       gsap.set(sleigh, { opacity: 1, transformOrigin: "50% 50%" });
       place();
@@ -701,12 +992,9 @@
       window.burstSfx?.santa(LENGTH, panAt(left - 60), panAt(right));
       gsap.ticker.add(drawTeam);
       gsap.ticker.add(trail);
+      startTrail();
       // Santa over the jar's mouth: when his presents (about 280 across the picture) are above it.
       const dropAt = ((MOUTH.x - 280 * SCALE - 20 - x0) / (x1 - x0)) * LENGTH;
-      // Where the words go once it has gone: in the middle of the frame, at the height it flew, clear of the
-      // sticker on the rim.
-      const skyX = (Math.max(frameLeft, -400) + Math.min(frameRight, 700)) / 2;
-      const skyY = Math.max(frameTop + 50, Math.min(yLow + H_SLEIGH * 0.5, stickerTop - 50));
       gsap.timeline({ onComplete: () => { flying = false; gsap.ticker.remove(drawTeam); gsap.ticker.remove(trail); points = null; gsap.set(sleigh, { opacity: 0 }); } })
         .to(path, { p: 1, duration: LENGTH, ease: "none", onUpdate: place }, 0)
         // "Ho Ho Ho!" with his laugh (sfx.js plays it 0.8 s in).
@@ -714,12 +1002,340 @@
         .to(hoho, { y: -4, duration: 0.25, ease: "sine.inOut", yoyo: true, repeat: 5 }, 1.15)
         .to(hoho, { opacity: 0, duration: 0.4 }, 3.4)
         .add(() => dropPresent(), Math.max(0.5, Math.min(LENGTH - 1, dropAt)))
-        .add(() => afterPass(skyX, skyY), LENGTH - 0.6);
+        // The golden present, as it comes over the left of the frame (the server says what catches it).
+        .add(() => golden && socket.emit("xmas-catch-open"), LENGTH * 0.3)
+        // As it leaves, the snow in the globe whirls up after it.
+        .add(() => swirlGlobe(2), LENGTH - 0.6);
     };
     // Every 5 minutes or so (and whenever a big gift lands).
-    const later = () => gsap.delayedCall(random(280, 320), () => { flySleigh(); later(); });
+    // On these rounds he also drops his golden present for the viewers to catch (below).
+    const later = () => gsap.delayedCall(random(280, 320), () => { flySleigh(true); later(); });
+    // For trying it from the browser's console: xmasFlySleigh(true) sends him round with the golden present.
+    window.xmasFlySleigh = golden => flySleigh(golden);
     gsap.set(sleigh, { opacity: 0 });
-    gsap.delayedCall(6, () => { flySleigh(); later(); });
+    gsap.delayedCall(6, () => { flySleigh(true); later(); });
+
+    // "Thử tính năng Noel" on the control page (server/src/xmas.js): one thing tried at a time. Comments, likes
+    // and the golden present come as the real ones do. Nothing is saved.
+    socket.on("xmas-test", ({ what } = {}) => {
+      if (PREVIEW) return;
+      const tests = {
+        sleigh: () => flySleigh(false),
+        tree: testTree,
+        pile: testPile,
+        elves: () => elvesFor(2),
+        globe: () => { swirlGlobe(2); ringBowBell(); }
+      };
+      tests[what]?.();
+    });
+
+    // ---------- What the viewers do: comments, wishes, likes, and catching Santa's golden present ----------
+    // (server/src/xmas.js sends them.) Things here are placed in .jar-wrap units on the sky layer.
+    const toSky = rect => {
+      const box = wrap.getBoundingClientRect(), s = box.width / wrap.offsetWidth || 1;
+      return { x: (rect.left - box.left) / s, y: (rect.top - box.top) / s, w: rect.width / s, h: rect.height / s };
+    };
+    const safe = text => String(text ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+    // A sky lantern for a comment about Christmas, with the person's name, rising from the yard up past the
+    // top of the frame, swaying; a golden one, with a heart, for a wish.
+    const LANTERN = `<svg viewBox="-16 -24 32 46" aria-hidden="true">
+        <ellipse cx="0" cy="-2" rx="15" ry="19" class="glow"/>
+        <path d="M-10 -18 Q0 -23 10 -18 L12 9 Q0 13 -12 9Z" class="paper"/>
+        <path d="M-5 -19 L-6 10 M5 -19 L6 10 M-11 -5 Q0 -2 11 -5" class="rib"/>
+        <ellipse cx="0" cy="10" rx="7" ry="2.6" class="mouth"/>
+        <ellipse cx="0" cy="7" rx="3" ry="4.5" class="flame"/>
+      </svg>`;
+    let lanternsUp = 0;
+    const lanternQueue = [];
+    function sendLantern({ name, wish }) {
+      if (lanternsUp >= 10) {
+        if (lanternQueue.length < 15) lanternQueue.push({ name, wish });
+        return;
+      }
+      lanternsUp++;
+      fitSky();
+      const { left, top } = snowArea();
+      const lantern = document.createElement("div");
+      lantern.className = `xmas-lantern${wish ? " wish" : ""}`;
+      lantern.innerHTML = `${LANTERN}${wish ? '<span class="heart">💌</span>' : ""}<span class="name">${safe(name)}</span>`;
+      sky.append(lantern);
+      const x = random(Math.max(left, -240) + 10, -10), from = 330, to = top - 80, size = wish ? 1.3 : 1;
+      const duration = random(10, 13) * (wish ? 1.15 : 1);
+      const swing = random(14, 26) * (Math.random() < 0.5 ? -1 : 1);
+      gsap.set(lantern, { x, y: from, scale: 0.3 * size, opacity: 0, rotation: 0 });
+      gsap.timeline({ onComplete: () => {
+        lantern.remove();
+        lanternsUp--;
+        if (lanternQueue.length) gsap.delayedCall(0.4, () => lanternQueue.length && sendLantern(lanternQueue.shift()));
+      } })
+        .to(lantern, { opacity: 1, scale: size, duration: 0.8, ease: "back.out(2)" }, 0)
+        .to(lantern, { y: to, duration, ease: "sine.in" }, 0)
+        .to(lantern, { keyframes: { x: [x, x + swing, x - swing * 0.6, x + swing * 0.8, x], rotation: [0, 6, -5, 4, 0] }, duration, ease: "sine.inOut" }, 0)
+        .to(lantern, { opacity: 0, scale: size * 0.7, duration: duration * 0.25, ease: "sine.in" }, duration * 0.75);
+      if (wish) gsap.delayedCall(0.3, () => starBurst(x + 16, from, 40));
+    }
+
+    // Ennie thanking someone out loud for a wish, with what she says in a bubble beside her on the lid: one
+    // at a time, each person at most once every 10 minutes, a few waiting at most.
+    let wishWords = [];
+    fetch("/media/wish/wishes.json").then(res => (res.ok ? res.json() : [])).then(list => { wishWords = list; }).catch(() => {});
+    const thanked = new Map(), wishQueue = [];
+    let speaking = false, lastWish = "";
+    const bubble = document.createElement("div");
+    bubble.className = "xmas-bubble";
+    sky.append(bubble);
+    gsap.set(bubble, { opacity: 0 });
+    function thank(user) {
+      const now = Date.now();
+      if (now - (thanked.get(user.id) ?? 0) < 10 * 60 * 1000) return;
+      thanked.set(user.id, now);
+      if (wishQueue.length < 3) wishQueue.push(user);
+      if (!speaking) nextThanks();
+    }
+    function nextThanks() {
+      const user = wishQueue.shift();
+      if (!user || !wishWords.length) { speaking = false; return; }
+      speaking = true;
+      const choices = wishWords.filter(wish => wish.file !== lastWish);
+      const wish = choices[Math.floor(random(0, choices.length))];
+      lastWish = wish.file;
+      bubble.innerHTML = `<b>Cảm ơn ${safe(user.nickname)}! 💖</b><span>${safe(wish.words)}</span>`;
+      // Beside Ennie's head on the lid, to its left.
+      const sticker = document.querySelector(".ennie-sticker-xmas, img.ennie-sticker");
+      fitSky();
+      const at = sticker ? toSky(sticker.getBoundingClientRect()) : { x: 40, y: -160, w: 240, h: 160 };
+      gsap.set(bubble, { x: at.x + at.w * 0.3, y: at.y + at.h * 0.35, xPercent: -100, yPercent: -100 });
+      let shown = false;
+      const show = seconds => {
+        if (shown) return;
+        shown = true;
+        gsap.timeline({ onComplete: () => gsap.delayedCall(2.5, nextThanks) })
+          .fromTo(bubble, { opacity: 0, scale: 0.6, transformOrigin: "100% 100%" }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" })
+          .to(bubble, { opacity: 0, scale: 0.9, duration: 0.3 }, `+=${Math.max(4, seconds + 0.4)}`);
+      };
+      window.burstSfx?.wish?.(wish.file.replace(/\.mp3$/, ""), show);
+      // Without sound (not allowed yet, or muted) the bubble still shows.
+      gsap.delayedCall(1.2, () => show(5));
+    }
+
+    socket.on("xmas-chat", ({ user, kind } = {}) => {
+      if (!user?.nickname) return;
+      sendLantern({ name: user.nickname, wish: kind === "wish" });
+      if (kind === "wish") thank(user);
+    });
+
+    // Likes: snowflakes and little hearts falling into the globe, and the live's total of likes lighting the
+    // tree outside (lightTree, with the yard).
+    const LIKE_BITS = [["❄", "#ffffff"], ["❅", "#eaf6ff"], ["♥", "#ff8fb8"], ["❆", "#ffffff"], ["♥", "#ff5c8a"]];
+    let likeBits = 0;
+    socket.on("xmas-like", ({ count = 1, total = 0 } = {}) => {
+      for (let i = 0; i < Math.min(8, count) && likeBits < 60; i++) {
+        likeBits++;
+        const [text, colour] = LIKE_BITS[Math.floor(random(0, LIKE_BITS.length))];
+        const bit = document.createElement("span");
+        bit.className = "xmas-likebit";
+        bit.textContent = text;
+        bit.style.color = colour;
+        sky.append(bit);
+        const x = random(40, 250);
+        gsap.set(bit, { x, y: random(-70, -30), scale: random(0.8, 1.5), opacity: 0 });
+        gsap.timeline({ delay: i * 0.08, onComplete: () => { bit.remove(); likeBits--; } })
+          .to(bit, { opacity: 1, duration: 0.2 })
+          .to(bit, { y: random(170, 320), x: x + random(-20, 20), rotation: random(-120, 120), duration: random(1.6, 2.4), ease: "sine.in" }, 0)
+          .to(bit, { opacity: 0, duration: 0.4 }, ">-0.4");
+      }
+      if (total > 0) lightTree(total);
+    });
+
+    // Santa's golden present: when he flies past on his rounds he drops it, and the first to send a gift of
+    // the price it shows catches it. On live.html it is a part of its own (catch.html), and here there is
+    // only its sound; on a page of its own it comes down on a little parachute beside the jar, with a card
+    // under it saying which gift catches it and how long is left.
+    const ON_LIVE = new URLSearchParams(location.search).has("box");
+    const CATCH_AT = { x: -185, y: 50 }; // the middle of the present
+    let catchBox = null, catchCard = null, catchRound = null, catchClock = null;
+    const goldBox = () => {
+      const box = document.createElement("div");
+      box.className = "xmas-goldbox";
+      box.innerHTML = `<svg viewBox="-30 -64 60 80" aria-hidden="true">
+          <path d="M-28 -40 Q0 -70 28 -40 Q14 -46 0 -40 Q-14 -46 -28 -40Z" fill="#d6263a" stroke="#7e0d16" stroke-width="1.2"/>
+          <path d="M-14 -44 Q0 -66 14 -44 Q7 -46 0 -41 Q-7 -46 -14 -44Z" fill="#ffffff" opacity=".9"/>
+          <path d="M-27 -40 L-10 -8 M27 -40 L10 -8 M0 -40 L0 -10" stroke="#c9a24a" stroke-width="1"/>
+          <circle r="22" cy="2" class="halo"/>
+        </svg>`;
+      const gift = el("svg", { viewBox: "-14 -20 28 22", class: "box" });
+      present(gift, 0, 1, 20, 14, "url(#xGold)", "#d6263a");
+      box.append(gift);
+      sky.append(box);
+      return box;
+    };
+    function clearCatch() {
+      catchClock?.kill();
+      catchBox?.remove();
+      catchCard?.remove();
+      catchBox = catchCard = catchClock = null;
+    }
+    function openCatch(round) {
+      if (catchRound?.id === round.id) return;
+      clearCatch();
+      catchRound = round;
+      if (ON_LIVE) { window.burstSfx?.sparkle?.(); return; }
+      fitSky();
+      const left = Math.max(0, (round.endsAt - Date.now()) / 1000);
+      catchBox = goldBox();
+      const from = flying && points ? onSleigh(points.sack.x, points.sack.y) : { x: CATCH_AT.x + 60, y: CATCH_AT.y - 300 };
+      gsap.set(catchBox, { x: from.x - 30, y: from.y - 40, scale: 0.5, opacity: 1 });
+      gsap.timeline()
+        .to(catchBox, { x: CATCH_AT.x - 30, y: CATCH_AT.y - 40, scale: 1, duration: 1.6, ease: "sine.out" })
+        .to(catchBox, { y: CATCH_AT.y - 36, rotation: 4, duration: 1.1, ease: "sine.inOut", yoyo: true, repeat: -1 });
+      catchCard = document.createElement("div");
+      catchCard.className = "xmas-catchcard";
+      const gift = round.gift ?? {};
+      catchCard.innerHTML = `<div class="title">🎁 Hộp quà của ông già Noel!</div>
+        <div class="how">Tặng ${gift.image ? `<img src="${safe(gift.image)}" alt="">` : ""}<b>${round.price} xu</b> đầu tiên để mở quà!</div>
+        <div class="which">${safe(gift.name ?? "")}${gift.name ? " hoặc quà nào cũng giá " + round.price + " xu" : ""}</div>
+        <div class="clock"><i></i><span>${Math.ceil(left)}</span></div>`;
+      sky.append(catchCard);
+      gsap.set(catchCard, { x: CATCH_AT.x, y: CATCH_AT.y + 46, xPercent: -50 });
+      gsap.fromTo(catchCard, { opacity: 0, scale: 0.6, transformOrigin: "50% 0%" }, { opacity: 1, scale: 1, duration: 0.5, delay: 1.2, ease: "back.out(2)" });
+      const bar = catchCard.querySelector(".clock i"), seconds = catchCard.querySelector(".clock span");
+      const t = { left };
+      catchClock = gsap.to(t, { left: 0, duration: left, ease: "none", onUpdate: () => {
+        bar.style.width = `${(t.left / (round.seconds ?? 20)) * 100}%`;
+        seconds.textContent = Math.ceil(t.left);
+        catchCard.classList.toggle("hurry", t.left < 6);
+      } });
+      window.burstSfx?.sparkle?.();
+    }
+    function wonCatch({ id, user, reward }) {
+      if (ON_LIVE && catchRound?.id === id) { window.burstSfx?.fanfare?.(); return; }
+      if (!catchBox || catchRound?.id !== id) return;
+      catchClock?.kill();
+      const box = catchBox, card = catchCard;
+      catchBox = catchCard = null;
+      gsap.killTweensOf(box);
+      card.classList.add("won");
+      card.innerHTML = `<div class="title">🎉 Mở được quà!</div>
+        <div class="who">${user.avatar ? `<img src="${safe(user.avatar)}" alt="" referrerpolicy="no-referrer">` : ""}<b>${safe(user.nickname)}</b></div>
+        <div class="reward">${safe(reward)}</div>`;
+      gsap.fromTo(card, { opacity: 1, scale: 0.9 }, { opacity: 1, scale: 1, duration: 0.6, ease: "elastic.out(1.1, .4)" });
+      gsap.to(box, { y: CATCH_AT.y - 60, scale: 1.3, rotation: 0, duration: 0.4, ease: "back.out(2)", onComplete: () => {
+        starBurst(CATCH_AT.x, CATCH_AT.y - 20, 80);
+        starBurst(CATCH_AT.x - 40, CATCH_AT.y - 40, 50);
+        starBurst(CATCH_AT.x + 40, CATCH_AT.y - 40, 50);
+        gsap.to(box, { opacity: 0, scale: 1.8, duration: 0.3, onComplete: () => box.remove() });
+      } });
+      window.burstSfx?.fanfare?.();
+      gsap.to(card, { opacity: 0, y: "-=20", duration: 0.6, delay: 9, onComplete: () => card.remove() });
+    }
+    function missedCatch({ id }) {
+      if (!catchBox || catchRound?.id !== id) return;
+      catchClock?.kill();
+      const box = catchBox, card = catchCard;
+      catchBox = catchCard = null;
+      gsap.killTweensOf(box);
+      card.classList.add("missed");
+      card.innerHTML = `<div class="title">Hộp quà bay mất rồi… 🎈</div><div class="which">Lần sau nhanh tay nha!</div>`;
+      gsap.to(box, { y: "-=330", x: "+=60", rotation: -10, opacity: 0, duration: 3, ease: "sine.in", onComplete: () => box.remove() });
+      gsap.to(card, { opacity: 0, duration: 0.6, delay: 4, onComplete: () => card.remove() });
+    }
+    socket.on("xmas-catch", round => {
+      if (round?.state === "open") openCatch(round);
+      else if (round?.state === "won") wonCatch(round);
+      else if (round?.state === "missed") missedCatch(round);
+    });
+  }
+
+  // ---------- Reindeer antlers on Ennie on the jar's lid ----------
+  // The sticker (models/ennie.png) is an animated PNG of 16 pictures. At Christmas it is played on a canvas
+  // instead, picture by picture, with a headband of antlers drawn on her head in each: HEAD has where the
+  // top of her head is in every picture (x, y in the 384 x 256 picture) and how far it is tilted (degrees).
+  // Browsers without ImageDecoder keep the plain sticker.
+  if (!TANK && "ImageDecoder" in window) {
+    const HEAD = [[194, 6, 0], [191, 7, 6], [186, 10, -9], [198, 10, 3], [190, 12, 0], [195, 15, 0], [194, 32, 0], [190, 19, 0],
+      [195, 8, 0], [212, 7, -5], [201, 8, 3], [243, 11, 0], [189, 11, 0], [183, 5, 8], [186, 6, 0], [205, 6, 2]];
+    // Two branching antlers in brown with a light edge, on a red headband with a sprig of holly and a gold
+    // bell; (0, 0) is the middle of the headband, on top of her head.
+    const antler = `<g fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M0 0C-2-14-10-26-20-38C-24-44-26-50-24-57M-8-20C-1-26 2-32 2-41M-17-34C-10-40-8-46-9-53M-22-45C-30-47-36-52-38-59" stroke="#4a2a12" stroke-width="10"/>
+        <path d="M0 0C-2-14-10-26-20-38C-24-44-26-50-24-57M-8-20C-1-26 2-32 2-41M-17-34C-10-40-8-46-9-53M-22-45C-30-47-36-52-38-59" stroke="#9a6534" stroke-width="7"/>
+        <path d="M-1-3C-3-15-10-26-19-37M-7-22C-2-27 0-32 0-38M-16-36C-11-40-10-44-10-49" stroke="#d6a56b" stroke-width="2" opacity=".8"/>
+      </g>`;
+    const art = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-75 -72 150 90" width="300" height="180">
+      <g transform="translate(-24 4)">${antler}</g>
+      <g transform="translate(24 4) scale(-1 1)">${antler}</g>
+      <path d="M-44 10Q0-10 44 10" fill="none" stroke="#5a0d16" stroke-width="9" stroke-linecap="round"/>
+      <path d="M-44 10Q0-10 44 10" fill="none" stroke="#d6263a" stroke-width="6" stroke-linecap="round"/>
+      <path d="M-40 7Q0-11 40 7" fill="none" stroke="#ff8a95" stroke-width="1.6" stroke-linecap="round" opacity=".8"/>
+      <g transform="translate(-30 4)">
+        <path d="M0 0C-6-6-14-6-18-2C-14 0-12 4-14 8C-8 4-4 4 0 0Z" fill="#2f8f4e" stroke="#174d2a" stroke-width="1.5"/>
+        <path d="M0 0C6-7 14-7 17-3C13-1 12 3 14 7C8 3 4 4 0 0Z" fill="#3aa35c" stroke="#174d2a" stroke-width="1.5"/>
+        <circle cx="-3" cy="2" r="3.6" fill="#e0233a" stroke="#6d0d18" stroke-width="1.2"/>
+        <circle cx="3" cy="3" r="3.6" fill="#e0233a" stroke="#6d0d18" stroke-width="1.2"/>
+        <circle cx="0" cy="-2.5" r="3.6" fill="#f0364c" stroke="#6d0d18" stroke-width="1.2"/>
+      </g>
+      <g transform="translate(31 6)">
+        <circle r="6" fill="#f2c94c" stroke="#7a5410" stroke-width="1.5"/>
+        <path d="M-4 1.5H4" stroke="#7a5410" stroke-width="1.4"/>
+        <circle cx="-2" cy="-2" r="1.6" fill="#fff6d0"/>
+      </g>
+    </svg>`;
+    const band = new Image();
+    band.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(art)}`;
+    (async () => {
+      const sticker = await new Promise(resolve => {
+        const find = () => { const found = document.querySelector("img.ennie-sticker"); found ? resolve(found) : setTimeout(find, 200); };
+        find();
+      });
+      const data = await fetch(sticker.src).then(res => res.arrayBuffer());
+      const decoder = new ImageDecoder({ data, type: "image/png" });
+      await decoder.tracks.ready;
+      const frames = [];
+      for (let i = 0; i < decoder.tracks.selectedTrack.frameCount; i++) {
+        const { image } = await decoder.decode({ frameIndex: i });
+        frames.push({ bitmap: await createImageBitmap(image), ms: (image.duration ?? 220000) / 1000 || 220 });
+        image.close();
+      }
+      await band.decode().catch(() => {});
+      if (!frames.length) return;
+      const canvas = document.createElement("canvas");
+      canvas.className = "ennie-sticker-xmas";
+      sticker.after(canvas);
+      sticker.style.visibility = "hidden";
+      const ctx = canvas.getContext("2d");
+      const ROOM = 70, BAND = 1.05;
+      let index = 0, shownAt = performance.now(), drawn = -1, size = "";
+      const draw = now => {
+        requestAnimationFrame(draw);
+        // Where dogmain.js puts the sticker, kept up with.
+        const { left, top, width, height } = sticker.style;
+        const place = `${left}|${top}|${width}|${height}|${devicePixelRatio}`;
+        if (place !== size) {
+          size = place;
+          // Taller than the sticker by ROOM (in picture pixels) at the top, for the antlers.
+          const w = parseFloat(width) || 384, h = parseFloat(height) || 256, room = (ROOM * w) / 384;
+          Object.assign(canvas.style, { left, top: `${(parseFloat(top) || 0) - room}px`, width, height: `${h + room}px` });
+          canvas.width = Math.round(w * devicePixelRatio);
+          canvas.height = Math.round((h + room) * devicePixelRatio);
+          drawn = -1;
+        }
+        while (now - shownAt > frames[index].ms) { shownAt += frames[index].ms; index = (index + 1) % frames.length; }
+        if (now - shownAt > 2000) shownAt = now;
+        if (drawn === index) return;
+        drawn = index;
+        const k = canvas.width / 384;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(frames[index].bitmap, 0, ROOM * k, 384 * k, 256 * k);
+        const [x, y, tilt] = HEAD[index] ?? HEAD[0];
+        // The headband sits a little way down into her fur; the drawing is 150 x 90 with its middle at 75, 72.
+        ctx.setTransform(k, 0, 0, k, x * k, (ROOM + y + 20) * k);
+        ctx.rotate((tilt * Math.PI) / 180);
+        if (band.complete && band.naturalWidth) ctx.drawImage(band, -75 * BAND, -72 * BAND, 150 * BAND, 90 * BAND);
+      };
+      requestAnimationFrame(draw);
+    })().catch(error => console.warn("Ennie's antlers could not be drawn:", error));
   }
 
   // ---------- A knitted scarf on Ennie in the jar's corner (dogsprite.js draws her) ----------
@@ -844,6 +1460,7 @@
     usual?.(tier);
     swirlGlobe(tier);
     if (tier >= 2) flySleigh();
+    elvesFor(tier);
     ringBowBell();
   };
 })();

@@ -11,22 +11,29 @@
   // The welcome frame may draw outside its box, by BLEED of the box on each side, so its bursts of light
   // are not cut off at the edge; welcome.html?layer fits the drawing to the box in the middle.
   const BLEED = { welcome: 0.3 };
+  // The sleigh is drawn by the jar's page, which is told where it flies: its box, or "off" when hidden.
+  let sleigh = null;
+  function tellSleigh(frame) {
+    try { frame.contentWindow?.postMessage({ type: "sleigh", box: sleigh }, location.origin); } catch { /* not loaded */ }
+  }
   function source(id, layer) {
     const query = new URLSearchParams();
     if (id === "jar") {
       query.set("nowelcome", "");
       // Where the jar's box is from the start, so it does not first fill the whole stage.
       query.set("box", [layer.x, layer.y, layer.w, layer.h, Math.min(Number.isFinite(layer.drop) ? layer.drop : layer.y, layer.y), floorOf(layer), ...wallsOf(layer)].join(","));
+      if (sleigh) query.set("sleigh", sleigh === "off" ? "off" : [sleigh.x, sleigh.y, sleigh.w, sleigh.h].join(","));
       for (const key of ["jar", "dog", "cat", "nosticker", "sfx", "roam"]) if (params.has(key)) query.set(key, params.get(key));
     }
     if (id === "welcome") query.set("layer", "");
     if (id === "pk" && Number.isFinite(layer.veil)) query.set("veil", layer.veil);
+    if (id === "catch" && layer.style) query.set("style", layer.style);
     if (preview) {
       query.set("preview", "");
       if (id === "welcome") query.set("test", "hold");
       if (id === "heart" || id === "levelup") query.set("hold", "");
     }
-    const page = { jar: "/overlay.html", welcome: "/welcome.html", heart: "/heart.html", levelup: "/levelup.html", pk: "/pk.html" }[id];
+    const page = { jar: "/overlay.html", welcome: "/welcome.html", heart: "/heart.html", levelup: "/levelup.html", pk: "/pk.html", catch: "/catch.html" }[id];
     const search = query.toString().replace(/=(&|$)/g, "$1");
     return page && (search ? `${page}?${search}` : page);
   }
@@ -59,7 +66,9 @@
     frame.src = src;
     frame.addEventListener("load", () => {
       tellBox(frame);
+      if (id === "jar") tellSleigh(frame);
       if (Number.isFinite(frame._veil)) frame.contentWindow?.postMessage({ type: "veil", veil: frame._veil }, location.origin);
+      if (frame._style) frame.contentWindow?.postMessage({ type: "style", style: frame._style }, location.origin);
     });
     stage.append(frame);
     frames.set(id, frame);
@@ -68,7 +77,14 @@
 
   function apply(layers) {
     if (!Array.isArray(layers)) return;
+    const way = layers.find(layer => layer.id === "sleigh");
+    const next = !way ? null : way.visible === false ? "off" : { x: way.x, y: way.y, w: way.w, h: way.h };
+    if (JSON.stringify(next) !== JSON.stringify(sleigh)) {
+      sleigh = next;
+      if (frames.has("jar")) tellSleigh(frames.get("jar"));
+    }
     layers.forEach((layer, index) => {
+      if (layer.id === "sleigh") return;
       // A hidden part is closed, not just made invisible: hidden, the heart clip would still be heard and
       // the welcome frame would still take welcomes that nobody sees. Shown again, it loads afresh.
       if (layer.visible === false) {
@@ -88,6 +104,11 @@
         if (layer.id === "pk" && Number.isFinite(layer.veil) && frame._veil !== layer.veil) {
           frame._veil = layer.veil;
           try { frame.contentWindow?.postMessage({ type: "veil", veil: layer.veil }, location.origin); } catch { /* not loaded */ }
+        }
+        // The golden present's look, likewise.
+        if (layer.id === "catch" && layer.style && frame._style !== layer.style) {
+          frame._style = layer.style;
+          try { frame.contentWindow?.postMessage({ type: "style", style: layer.style }, location.origin); } catch { /* not loaded */ }
         }
         const bleed = BLEED[layer.id] ?? 0;
         style.left = `${layer.x - layer.w * bleed}px`;

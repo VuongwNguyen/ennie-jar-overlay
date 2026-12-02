@@ -127,6 +127,13 @@ document.querySelectorAll("[data-levelup]").forEach(button => button.addEventLis
     notify("giftNotice", ok ? "Đã gửi lên cấp thử ✓ (xem ở live.html hoặc levelup.html)" : "Không gửi được.", !ok);
   } catch { notify("giftNotice", "Không liên lạc được với server.", true); }
 }));
+// The Christmas features, tried one at a time on every open overlay.
+document.querySelectorAll("[data-xmas-test]").forEach(button => button.addEventListener("click", async () => {
+  try {
+    const { ok, body } = await post("/api/xmas/test", { what: button.dataset.xmasTest, nickname: $("nickname").value.trim() });
+    notify("xmasTestNotice", ok ? `Đã thử: ${button.textContent.trim()} ✓` : body?.error || "Không thử được.", !ok);
+  } catch { notify("xmasTestNotice", "Không liên lạc được với server.", true); }
+}));
 // Reset wipes the session's gifts, so it asks for a second click within a few seconds.
 const RESET_LABEL = $("reset").textContent;
 let resetArmed = 0;
@@ -392,6 +399,7 @@ const effectsSaver = autoSave({
 const showEffects = settings => {
   if (document.activeElement !== $("burstFrom")) $("burstFrom").value = settings.burstFrom;
   for (const button of document.querySelectorAll("[data-jar-style]")) button.setAttribute("aria-checked", String(button.dataset.jarStyle === (settings.jarStyle ?? "jar")));
+  $("xmasTestCard").hidden = settings.jarStyle !== "snowglobe";
   effectsSaver.known({ burstFrom: settings.burstFrom });
 };
 // The jar, the fish tank or the snow globe: the overlays switch over by themselves (overlay.js and season.js
