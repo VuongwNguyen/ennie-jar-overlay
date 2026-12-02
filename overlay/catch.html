@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ennie Catch</title>
+  <!-- Santa's golden present to catch (server/src/xmas.js), a part of its own on live.html: placed, sized and
+       given one of its looks on the layout page. Christmas only; empty the rest of the time.
+       catch.html?style=strip|card|ticket|badge|column|text picks the look; ?preview shows a sample standing still. -->
+  <script src="/season.js"></script>
+  <link rel="stylesheet" href="/catch.css">
+</head>
+<body>
+  <div class="catch" id="catch" data-style="strip" data-state="open" hidden></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/catch.js"></script>
+</body>
+</html>

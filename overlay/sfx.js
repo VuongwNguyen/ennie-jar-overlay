@@ -19,11 +19,11 @@
   // Sound is put to sleep a few seconds after the last one ends: an open sound card keeps its hall reverb
   // working all the time, even in silence, which costs the streaming machine for nothing.
   const IDLE_MS = 5000;
-  let parked = false, idleTimer = 0;
+  let parked = false, idleTimer = 0, busyUntil = 0; // busyUntil: a long sound (Santa's sleigh) is still playing
   function rest() {
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => {
-      if (pad || !ctx || ctx.state !== "running") return rest();
+      if (pad || !ctx || ctx.state !== "running" || performance.now() < busyUntil) return rest();
       parked = true;
       ctx.suspend().catch(() => {});
     }, IDLE_MS);
@@ -274,6 +274,58 @@
     pad = null;
   }
 
+  // Sleigh bells: many tiny, very high bell clinks shaken together, with a hiss of metal.
+  function sleighBells(t, length, peak) {
+    for (let shake = 0; shake < 2; shake++) {
+      const at = t + shake * (length / 2);
+      for (let i = 0; i < 9; i++) {
+        const f = rand(5200, 8200);
+        tone(at + rand(0, 0.08), f, rand(0.08, 0.2), { peak: peak * 0.3, attack: 0.002, pan: rand(-0.5, 0.5), roomy: 0.6 });
+      }
+      noise(at, 0.18, { type: "highpass", from: 7000, to: 9000, q: 0.7, peak: peak * 0.6, attack: 0.004, roomy: 0.6 });
+    }
+  }
+  // "Jingle Bells" (James Lord Pierpont, 1857), its first line, in semitones from C5 and beats.
+  const JINGLE = [[4, 1], [4, 1], [4, 2], [4, 1], [4, 1], [4, 2], [4, 1], [7, 1], [0, 1.5], [2, 0.5], [4, 4]];
+  const XMAS = !!window.XMAS;
+
+  // Santa's sleigh at Christmas: recordings of his laugh (media/santa_laugh.mp3) and of sleigh bells
+  // (media/sleigh_bells.mp3), fetched at Christmas only and decoded on first use. A file that is missing is
+  // simply not played.
+  const recordings = {};
+  function recording(name) {
+    if (!XMAS) return Promise.resolve(null);
+    recordings[name] ??= fetch(`/media/${name}.mp3`)
+      .then(res => (res.ok ? res.arrayBuffer() : null))
+      .then(bytes => (bytes ? ctx.decodeAudioData(bytes) : null))
+      .catch(() => null);
+    return recordings[name];
+  }
+  // Plays a recording at `at`, panned, louder or softer; looped for `length` seconds with a fade in and out
+  // when `length` is given. Its place in the stereo field slides from pan to panTo over that time.
+  // loopStart / loopEnd (seconds) leave out the quiet start and end of a recording, so the loop is seamless.
+  function playRecording(buffer, at, { gain = 1, pan = 0, panTo = pan, length = 0, fadeIn = 0.6, fadeOut = 1.2, loopStart = 0, loopEnd = 0 } = {}) {
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const level = ctx.createGain();
+    const dest = out(pan, 0.3);
+    if (length) {
+      source.loop = true;
+      source.loopStart = loopStart;
+      source.loopEnd = loopEnd || buffer.duration;
+      level.gain.setValueAtTime(0.0001, at);
+      level.gain.exponentialRampToValueAtTime(gain, at + fadeIn);
+      level.gain.setValueAtTime(gain, at + Math.max(fadeIn, length - fadeOut));
+      level.gain.exponentialRampToValueAtTime(0.0001, at + length);
+      dest.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), at);
+      dest.pan.linearRampToValueAtTime(Math.max(-1, Math.min(1, panTo)), at + length);
+    } else {
+      level.gain.value = gain;
+    }
+    source.connect(level).connect(dest);
+    source.start(at, length ? loopStart : 0);
+    if (length) source.stop(at + length + 0.05);
+  }
   // For other sounds made the same way (pksfx.js). setVolume: 0 to 1, 0 is silent; the layout page's copy
   // (?preview) stays silent whatever it is given.
   window.sfxKit = {
@@ -346,14 +398,34 @@
     sparkle: play(t => {
       for (let i = 0; i < 12; i++) bell(t + i * 0.045 + rand(0, 0.02), note(PENTATONIC[i % PENTATONIC.length] + 12), 0.5, 0.03, rand(-0.8, 0.8));
     }),
-    // The sender's name appearing: a short, bright fanfare.
+    // The sender's name appearing: a short, bright fanfare; at Christmas the first line of "Jingle Bells"
+    // on bells, with sleigh bells on the beat.
     fanfare: play(t => {
+      if (XMAS) {
+        let at = 0;
+        const beat = 0.16;
+        for (const [s, beats] of JINGLE) {
+          bell(t + at, note(s + 12), Math.max(0.3, beats * beat * 1.6), 0.07);
+          tone(t + at, note(s), beats * beat * 1.2, { type: "triangle", peak: 0.025, attack: 0.01 });
+          at += beats * beat;
+        }
+        for (let b = 0; b < at; b += beat * 2) sleighBells(t + b, 0.12, 0.05);
+        return;
+      }
       [[0, 0], [0.11, 4], [0.22, 7], [0.36, 12]].forEach(([at, s], i) => {
         const len = i === 3 ? 1.1 : 0.22;
         for (const detune of [-6, 6]) tone(t + at, note(s), len, { type: "sawtooth", peak: 0.035, attack: 0.01, detune });
         tone(t + at, note(s) * 2, len, { type: "triangle", peak: 0.03, attack: 0.01 });
       });
       bell(t + 0.36, note(24), 1.4, 0.06);
+    }),
+    // At Christmas (bigburst.js) the three heartbeats are three shakes of sleigh bells, each on a chord,
+    // louder each time (strength 0, 1, 2).
+    jingle: play((t, strength = 0) => {
+      sleighBells(t, 0.5, 0.11 + strength * 0.04);
+      const root = [0, 5, 7][strength] ?? 0;
+      for (const s of [0, 4, 7]) bell(t + 0.02, note(root + s), 1.0, 0.035 + strength * 0.01);
+      tone(t, note(root - 24), 0.5, { peak: 0.25 + strength * 0.08, to: note(root - 26), roomy: 0.5 });
     }),
     // A heartbeat, "lub-dub", louder and deeper with each one (strength 0, 1, 2).
     beat: play((t, strength = 0) => {
@@ -412,10 +484,39 @@
       bell(t, note(step), 0.3, 0.045, pan);
       click(t, 1800, 0.04, pan);
     }),
+    // Santa's sleigh flying past (xmas.js), for `length` seconds from place panFrom to panTo: the sleigh bells
+    // ring all the way across, fading in as it comes and out as it goes, following it from side to side, and
+    // Santa laughs as he appears.
+    santa: play((t, length, panFrom = -1, panTo = 1) => {
+      busyUntil = performance.now() + (length + 1) * 1000;
+      recording("sleigh_bells").then(buffer => {
+        if (!buffer) return;
+        const at = Math.max(ctx.currentTime, t);
+        // The recording (5.9 s) rings steadily from 0.6 s to 5.1 s.
+        playRecording(buffer, at, { gain: 1.4, pan: panFrom, panTo, length: length - (at - t), loopStart: 0.6, loopEnd: 5.1 });
+      });
+      recording("santa_laugh").then(buffer => {
+        if (!buffer) return;
+        const at = Math.max(ctx.currentTime, t + 0.8);
+        playRecording(buffer, at, { gain: 1.2, pan: panFrom + (panTo - panFrom) * Math.min(1, (at - t) / length + 0.1) });
+      });
+    }),
+    // Ennie thanking someone for a Christmas wish (xmas.js): one of her recorded thank-yous (media/wish/, made
+    // by tools/make_wish_voices.py). `done` is told how long it lasts once it starts (never, when it cannot be
+    // played).
+    wish: play((t, file, done) => {
+      recording(`wish/${file}`).then(buffer => {
+        if (!buffer) return;
+        busyUntil = performance.now() + (buffer.duration + 1) * 1000;
+        playRecording(buffer, Math.max(ctx.currentTime, t), { gain: 1.6 });
+        done?.(buffer.duration);
+      });
+    }),
     // Everything stopped at once (a session reset in the middle of the effect).
     stop: play(t => stopPad(t, 0.2)),
     // All back in: a warm, bright chord with a bell on top.
     done: play((t, pan = 0) => {
+      if (XMAS) sleighBells(t, 0.8, 0.1);
       for (const s of [0, 4, 7, 12, 16]) for (const detune of [-5, 5]) tone(t, note(s - 12), 1.8, { type: "triangle", peak: 0.03, attack: 0.02, detune, pan: pan * 0.5 });
       bell(t + 0.05, note(24), 2.2, 0.08, pan * 0.5);
       bell(t + 0.15, note(28), 2.0, 0.05, pan * 0.5);

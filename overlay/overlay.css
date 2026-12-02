@@ -210,7 +210,7 @@ body.overlay-page { background: transparent; color: #fff; overflow: hidden; }
 @keyframes bulb-twinkle { 0%, 49% { opacity: 1; } 50%, 100% { opacity: .25; } }
 
 /* The animated sticker, placed by dogmain.js at its own size on whole pixels. */
-.ennie-sticker { position: fixed; z-index: 20; pointer-events: none; }
+.ennie-sticker, .ennie-sticker-xmas { position: fixed; z-index: 20; pointer-events: none; }
 
 /* The kitten rendered in Blender, sitting on the rim of the jar. */
 .jar-cat { position: absolute; left: 50%; top: -158px; width: 186px; height: 186px; transform: translateX(-50%); z-index: 10; pointer-events: none; }

@@ -99,6 +99,8 @@
         <button class="secondary" id="wallsToBox" title="Đặt hai vách ở hai cạnh khung của hũ (như ban đầu)">Theo khung</button>
       </div>
       <label class="scale-row" id="veilRow" hidden title="Nền bảng trò chơi đậm hay trong: thấp thì thấy rõ hình live phía sau, cao thì bảng nổi hơn. Chữ luôn có viền trắng cho dễ đọc.">Độ đậm nền <input type="range" id="veil" min="0" max="100" step="5"> <output id="veilOut">55%</output></label>
+      <label class="scale-row" id="styleRow" hidden title="Kiểu hiển thị của hộp quà. Đổi kiểu thì khung đổi cỡ theo kiểu đó, giữ nguyên tâm.">Kiểu <select id="catchStyle"></select></label>
+      <label class="check" id="countdownRow" hidden title="Dải đếm ngược tới lần xe bay thả quà kế tiếp, sát vách cùng bên với hộp quà"><input type="checkbox" id="countdown"> Hiện đếm ngược</label>
       <label class="check"><input type="checkbox" id="ratio"> Giữ tỉ lệ khi đổi cỡ</label>
       <label class="scale-row" title="100% là cỡ ban đầu của lớp">Cỡ <input type="range" id="scale" min="10" max="300" step="1"> <output id="scaleOut">100%</output></label>
       <h3>Hiển thị</h3>

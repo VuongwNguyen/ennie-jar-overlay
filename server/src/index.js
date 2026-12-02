@@ -12,6 +12,7 @@ import { createGiftLog } from "./gift-log.js";
 import { createLevelWatch } from "./levelwatch.js";
 import { vietnameseGiftName } from "./gift-names.js";
 import { createJarGame } from "./jar-game.js";
+import { createXmas } from "./xmas.js";
 import { createGiftCatalog } from "./gift-catalog.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -110,6 +111,8 @@ const giftLog = createGiftLog(dataDir);
 // What each gift costs and looks like (gift-catalog.js), for choosing the jar game's gifts by price.
 const giftCatalog = createGiftCatalog(dataDir);
 const jarGame = createJarGame({ app, io, dataDir, getState: () => state, persist, catalog: giftCatalog });
+// Comments, likes and Santa's golden present for the Christmas jar (xmas.js).
+const xmas = createXmas({ app, io, catalog: giftCatalog, settings: () => effects });
 const seenEvents = new Set();
 // source: "tiktok" for a real gift, "test" for one sent from the control page.
 async function handleGift(raw, source = "tiktok") {
@@ -145,6 +148,7 @@ async function handleGift(raw, source = "tiktok") {
   state.jar.push({ eventId: event.eventId, calculatedCoins: coins, gift: { id, name, image, diamondCount, repeatCount } });
   // A gift of Phe Phá or Phe Giữ also plays a turn of the jar game, once it has fallen in.
   const turn = jarGame.onGift(event, coins);
+  xmas.onGift(event);
   await persist();
 
   io.emit("gift", { ...event, calculatedCoins: coins });
@@ -473,6 +477,15 @@ app.post("/api/welcome/rules", async (req, res) => {
 // layer to the top one.
 const layoutFile = path.join(dataDir, "layout.json");
 const STAGE = { w: 1080, h: 1920 };
+// The looks of Santa's golden present (catch.html), each with the size it is drawn at.
+const CATCH_STYLES = {
+  strip: { name: "Thanh ngang", w: 800, h: 140 },
+  card: { name: "Thẻ lớn", w: 520, h: 370 },
+  ticket: { name: "Vé vàng", w: 680, h: 230 },
+  badge: { name: "Huy hiệu tròn", w: 340, h: 340 },
+  column: { name: "Cột dọc", w: 240, h: 500 },
+  text: { name: "Chỉ chữ (không nền)", w: 720, h: 140 }
+};
 const LAYERS = {
   // The jar sits at the bottom right of its box and gifts fall in from the top of the box, so the box
   // runs from the top of the screen: a taller box drops them from higher up without making the jar larger
@@ -490,7 +503,13 @@ const LAYERS = {
   // The panel of the jar game (pk.html): the guide between rounds, then the PK bars, the clock, the dare and
   // the honours.
   // veil: how solid its background is, 0-100 (see pk.html).
-  pk: { name: "Trò chơi trên hũ", x: 140, y: 330, w: 800, h: 300, veil: 55 }
+  pk: { name: "Trò chơi trên hũ", x: 140, y: 330, w: 800, h: 300, veil: 55 },
+  // Santa's golden present at Christmas (catch.html), above the streamer's head by default; style: one of
+  // CATCH_STYLES. countdown: whether the countdown to the next one (surprise.html) shows on the wall beside it.
+  catch: { name: "Hộp quà ông già Noel", x: 140, y: 186, w: 800, h: 140, style: "strip", countdown: true },
+  // Where Santa's sleigh flies at Christmas (xmas.js, drawn by the jar's page): across this box, as big as it is
+  // tall.
+  sleigh: { name: "Xe ông già Noel", x: 0, y: 470, w: 1080, h: 554, ratio: false }
 };
 const DEFAULT_LAYOUT = Object.entries(LAYERS).map(([id, box]) => ({ id, ratio: true, ...box, visible: true, locked: false }));
 let layout = structuredClone(DEFAULT_LAYOUT);
@@ -517,7 +536,9 @@ function cleanLayout(input) {
       // Keep the width and height in step when resizing (on by default).
       ratio: item.ratio !== false,
       ...("drop" in base ? { drop: num(item.drop, base.drop, -STAGE.h, 2 * STAGE.h) } : {}),
-      ...("veil" in base ? { veil: num(item.veil, base.veil, 0, 100) } : {})
+      ...("veil" in base ? { veil: num(item.veil, base.veil, 0, 100) } : {}),
+      ...("style" in base ? { style: Object.hasOwn(CATCH_STYLES, item.style ?? "") ? item.style : base.style } : {}),
+      ...("countdown" in base ? { countdown: item.countdown !== false } : {})
     });
   }
   // The floor is never above the top of the box; a layout saved before there was one has it at the box's bottom.
@@ -530,7 +551,8 @@ function cleanLayout(input) {
     layer.wallRight = Math.max(layer.wallLeft + 20, num(saved?.wallRight, layer.x + layer.w, -STAGE.w, 2 * STAGE.w));
   }
   // A part missing from the saved file (one added in a later build) goes on top, where it can be seen.
-  for (const item of DEFAULT_LAYOUT) if (!seen.has(item.id)) out.push(structuredClone(item));
+  // The sleigh's goes to the bottom: its box is wide and would be in the way of picking the others.
+  for (const item of DEFAULT_LAYOUT) if (!seen.has(item.id)) out[item.id === "sleigh" ? "unshift" : "push"](structuredClone(item));
   return out;
 }
 async function loadLayout() {
@@ -543,17 +565,27 @@ async function loadLayout() {
 let layoutWrite = Promise.resolve();
 // Effect settings, set on the control page and kept in data/effects.json: burstFrom is the price of one
 // gift, in coins, from which it sets off the heart burst on the jar (bigburst.js); 0 turns the burst off.
-// jarStyle is what holds the gifts: "jar", the glass jar, or "tank", the fish tank (tank.js).
+// jarStyle is what holds the gifts: "jar", the glass jar, "tank", the fish tank (tank.js), or "snowglobe", the
+// Christmas snow globe: the jar's shape with every overlay dressed for Christmas (season.js, xmas.js); the
+// usual pink look is kept as it is, so switching back to the jar is all it takes once Christmas is over.
+// golden turns Santa's golden present (xmas.js) on and off; his sleigh flies either way. goldenSeconds is how long
+// the present waits, goldenEvery how many minutes from one of his rounds to the next.
 // A setting left out of a change keeps its value (base), so saving one does not reset the other.
 const effectsFile = path.join(dataDir, "effects.json");
-const JAR_STYLES = ["jar", "tank"];
-const DEFAULT_EFFECTS = { burstFrom: 1000, jarStyle: "jar" };
+const JAR_STYLES = ["jar", "tank", "snowglobe"];
+const DEFAULT_EFFECTS = { burstFrom: 1000, jarStyle: "jar", golden: true, goldenSeconds: 60, goldenEvery: 5 };
 let effects = { ...DEFAULT_EFFECTS };
 const cleanEffects = (input, base = DEFAULT_EFFECTS) => {
+  const between = (value, fallback, min, max) => (Number.isFinite(Number(value)) && value !== "" && value !== null ? Math.max(min, Math.min(max, Math.round(Number(value)))) : fallback);
+  const goldenEvery = between(input?.goldenEvery ?? base.goldenEvery, base.goldenEvery, 2, 60);
   const n = Math.round(Number(input?.burstFrom ?? base.burstFrom));
   return {
     burstFrom: Number.isFinite(n) ? Math.max(0, Math.min(1_000_000, n)) : base.burstFrom,
-    jarStyle: JAR_STYLES.includes(input?.jarStyle) ? input.jarStyle : base.jarStyle
+    jarStyle: JAR_STYLES.includes(input?.jarStyle) ? input.jarStyle : base.jarStyle,
+    golden: typeof input?.golden === "boolean" ? input.golden : base.golden,
+    goldenEvery,
+    // Over, with who opened it shown, before the next round.
+    goldenSeconds: between(input?.goldenSeconds ?? base.goldenSeconds, base.goldenSeconds, 10, Math.min(300, goldenEvery * 60 - 20))
   };
 };
 async function loadEffects() {
@@ -565,8 +597,10 @@ async function loadEffects() {
 }
 app.get("/api/effects", (_req, res) => res.json(effects));
 app.post("/api/effects", async (req, res) => {
+  const before = effects;
   effects = cleanEffects(req.body, effects);
   io.emit("effects", effects);
+  if (effects.golden !== before.golden || effects.goldenEvery !== before.goldenEvery) xmas.goldenChanged(effects.goldenEvery !== before.goldenEvery || (effects.golden && !before.golden));
   await mkdir(dataDir, { recursive: true });
   await writeFile(`${effectsFile}.tmp`, JSON.stringify(effects, null, 2), "utf8");
   await rename(`${effectsFile}.tmp`, effectsFile);
@@ -580,7 +614,7 @@ app.post("/api/overlay/reload", (_req, res) => {
   res.json({ ok: true, overlays: overlaySockets.size });
 });
 
-app.get("/api/layout", (_req, res) => res.json({ stage: STAGE, layers: layout, defaults: DEFAULT_LAYOUT }));
+app.get("/api/layout", (_req, res) => res.json({ stage: STAGE, layers: layout, defaults: DEFAULT_LAYOUT, catchStyles: CATCH_STYLES }));
 app.post("/api/layout", async (req, res) => {
   layout = cleanLayout(req.body?.layers);
   io.emit("layout", layout);
@@ -652,9 +686,10 @@ const tiktok = createTikTokAdapter({
   // Chat, likes, follows and shares: their levels are remembered, and someone seen this way for the
   // first time (TikTok may not have reported their join) is considered for the welcome frame. During a jar
   // game round, a like or a comment also adds a point to Phe Giữ (jar-game.js onCheer).
-  onUser: (user, source) => {
+  onUser: (user, source, extra) => {
     considerWelcome(user, source);
     if (source === "like" || source === "chat") jarGame.onCheer(user, source);
+    xmas.onUser(user, source, extra);
   },
   onStatus: status => {
     // A new connection (Kết nối, or reconnecting on its own) starts with an empty list of people.
@@ -712,6 +747,7 @@ io.on("connection", socket => {
   socket.emit("tiktok-status", tiktok.getStatus());
   socket.emit("effects", effects);
   jarGame.greet(socket);
+  xmas.greet(socket);
   // The overlay reports welcome frames as they appear, or when its queue was full and let one go.
   socket.on("welcome-shown", key => welcomeShown(cleanId(key)));
   socket.on("welcome-dropped", key => welcomeDropped(cleanId(key)));

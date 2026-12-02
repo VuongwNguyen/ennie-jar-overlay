@@ -61,6 +61,63 @@
 .welcome-flare { position: absolute; left: 0; top: 0; width: 220px; height: 220px; margin: -110px 0 0 -110px; overflow: visible; }
 .welcome-spark { position: absolute; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; overflow: visible; }
 
+/* ---------- Christmas (season.js puts html.xmas on): a letter from the North Pole ----------
+   welcome.js draws it (buildXmas) in place of the medallion and banner, which are hidden. It is laid out on
+   680 x 330; the drawing is centred on the envelope (x 120 to 560; the postmark's lines and the candy cane reach a little past it) and from the top of the letter
+   (y 12) to the bottom of the envelope (y 312). */
+html.xmas .welcome { transform: translateX(-50%) translateX(0px) translateY(calc(-152px * var(--fit, 1))) scale(var(--fit, 1)); }
+html.xmas .welcome-frame { display: none; }
+html.xmas .welcome-garland, html.xmas .welcome-signart, html.xmas .welcome-bokeh { position: absolute; left: 0; top: 0; width: 680px; height: 330px; overflow: visible; }
+html.xmas .welcome-sign { position: absolute; left: 0; top: 0; width: 680px; height: 330px; }
+/* The letter, and the box that hides the part of it still inside the envelope (below y 308). */
+html.xmas .welcome-letterbox { position: absolute; left: 0; top: 0; width: 680px; height: 330px; clip-path: inset(-300px -60px 22px -60px); }
+html.xmas .welcome-letter { position: absolute; left: 0; top: 0; width: 680px; height: 330px; transform: rotate(-3deg); transform-origin: 340px 140px; }
+/* The hand-written words. */
+html.xmas .welcome-text { left: 176px; top: 32px; width: 224px; text-align: left; }
+html.xmas .welcome-hello { font: 400 15px/1.2 "Segoe Script", "Brush Script MT", cursive; color: #6a3a18; text-shadow: none; }
+html.xmas .welcome-name {
+  margin-top: 0; padding: 0 2px; font: 700 30px/1.25 "Segoe Script", "Brush Script MT", cursive; color: #b5141f;
+  background: none; -webkit-background-clip: border-box; background-clip: border-box; filter: none; animation: none; text-overflow: clip;
+}
+html.xmas .welcome-name::after { content: ","; }
+html.xmas .welcome-sub { margin-top: 6px; font: 400 14px/32px "Segoe Script", "Brush Script MT", cursive; color: #3a2410; text-shadow: none; white-space: nowrap; }
+html.xmas .welcome-signature { position: absolute; left: 380px; top: 168px; font: 400 15px/1.2 "Segoe Script", "Brush Script MT", cursive; color: #3a2410; }
+/* The stamp with the picture and the title, and the postmark over its corner. */
+html.xmas .welcome-stamp { position: absolute; left: 404px; top: 20px; width: 104px; height: 120px; transform: rotate(4deg); filter: drop-shadow(0 3px 4px #0005); }
+html.xmas .welcome-stamp-art { position: absolute; inset: 0; width: 104px; height: 120px; }
+html.xmas .welcome-avatar {
+  left: 10px; top: 10px; width: 84px; height: 84px; border-radius: 0;
+  background: linear-gradient(135deg, #f7b267, #e0303f 60%, #8e0e18); color: #fff; text-shadow: 0 2px 3px #5a0610; font-size: 44px;
+}
+html.xmas .welcome-badge { left: 0; top: 100px; width: 104px; font: 800 10px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 1.2px; color: #b5141f; text-shadow: none; }
+html.xmas .welcome-postmark { position: absolute; left: 450px; top: 76px; width: 140px; height: 72px; overflow: visible; transform: rotate(-14deg); transform-origin: 36px 36px; }
+/* The welcome in two lines, each written on its own; the golden quill writing them. */
+html.xmas .welcome-line { display: block; width: max-content; }
+html.xmas .welcome-quill { position: absolute; left: 0; top: 0; width: 48px; height: 72px; overflow: visible; transform-origin: 2px 70px; filter: drop-shadow(1px 3px 2px #3a241066); }
+/* The poodle beside the envelope. */
+/* Smaller, sitting on the envelope's bottom right corner. */
+html.xmas .welcome-dog { left: 478px; top: 188px; width: 100px; height: 123px; }
+
+/* The light that bursts out of the wax seal: a bloom and rings rushing out. */
+html.xmas .welcome-magic {
+  position: absolute; left: 340px; top: 262px; width: 260px; height: 260px; margin: -130px 0 0 -130px; border-radius: 50%;
+  background: radial-gradient(closest-side, #ffffff, #fff6c8 30%, #ffd76a66 55%, #bfe6ff22 75%, transparent);
+}
+html.xmas .welcome-magic-ring {
+  position: absolute; left: 340px; top: 262px; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%;
+  border: 3px solid #fff3c2; box-shadow: 0 0 16px #ffd76a, inset 0 0 12px #ffffff88;
+}
+
+/* The red paper plane the letter flies in as, and the puff of light it unfolds in. */
+html.xmas .welcome-plane { position: absolute; left: 0; top: 0; width: 90px; height: 54px; overflow: visible; opacity: 0; filter: drop-shadow(0 4px 4px #0006); }
+html.xmas .welcome-unfold { top: 225px; }
+
+/* Contrast at Christmas: the snow and stars around the letter get a dark-blue outline, so they show over a
+   light camera picture too; the letter and envelope a firmer shadow. */
+html.xmas .welcome-bit { text-shadow: 0 0 1.5px #1a3366, 0 0 2px #1a3366, 0 0 7px rgba(11, 22, 51, .55); }
+html.xmas .welcome-sign { filter: drop-shadow(0 4px 10px rgba(8, 18, 45, .45)); }
+html.xmas .welcome-garland { filter: drop-shadow(0 0 1.5px rgba(8, 18, 45, .6)); }
+
 /* Dressed for the sea, with the fish tank (welcome.js, dressForTheSea): sea blue shadows and light. */
 .welcome.sea .welcome-avatar { background: radial-gradient(circle at 40% 35%, #f0fbff, #8fdcf5 75%, #3fb6e0); text-shadow: 0 2px 4px #0b5f8a; }
 .welcome.sea .welcome-hello, .welcome.sea .welcome-sub { text-shadow: 0 1px 2px #0b4f7a; }

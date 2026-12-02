@@ -85,14 +85,28 @@
         </div>
         <a class="big-link" href="/layout.html" target="_blank">Chỉnh bố cục overlay ↗</a>
       </div>
-      <!-- What holds the gifts: the glass jar or the fish tank; kept in data/effects.json (jarStyle). -->
+      <!-- What holds the gifts: the glass jar, the fish tank or the Christmas snow globe (which dresses every
+           overlay for Christmas); kept in data/effects.json (jarStyle). -->
       <div class="card">
         <h2>Kiểu hũ <small>đổi là overlay tự tải lại, quà giữ nguyên</small></h2>
         <div class="jar-styles" role="radiogroup" aria-label="Kiểu hũ">
           <button type="button" class="chip" role="radio" data-jar-style="jar" aria-checked="false">🫙 Hũ quà</button>
           <button type="button" class="chip" role="radio" data-jar-style="tank" aria-checked="false">🐠 Bể nuôi cá</button>
+          <button type="button" class="chip" role="radio" data-jar-style="snowglobe" aria-checked="false">🎄 Quả cầu tuyết</button>
         </div>
         <p class="hint" id="jarStyleNotice" role="status"></p>
+      </div>
+      <!-- Santa's golden present at Christmas (data/effects.json, golden); only with the snow globe. -->
+      <div class="card" id="goldenCard" hidden>
+        <div class="game-head">
+          <h2>🎁 Hộp quà ông già Noel <small>tắt thì hộp quà và đếm ngược không hiện, xe Noel vẫn bay</small></h2>
+          <label class="game-on"><span id="goldenLabel">Bật</span><input type="checkbox" role="switch" class="switch" id="goldenOn" aria-label="Bật hộp quà ông già Noel"></label>
+        </div>
+        <div class="golden-times">
+          <label class="effects-label">Hộp quà chờ <input type="number" id="goldenSeconds" min="10" max="300" step="5" aria-describedby="goldenNotice"> giây</label>
+          <label class="effects-label">Xe bay mỗi <input type="number" id="goldenEvery" min="2" max="60" step="1" aria-describedby="goldenNotice"> phút</label>
+        </div>
+        <p class="hint" id="goldenNotice" role="status"></p>
       </div>
       <!-- Who gets the welcome frame: picked people (data/welcome.json), then guardians, Super Fans and levels
            (data/welcome-rules.json). -->
@@ -231,6 +245,25 @@
           <a class="open" href="/levelup.html?test=fan" target="_blank" title="Mở và chạy hiệu ứng trái tim hồng một lần">Lên cấp fan</a>
           <a class="open" href="/levelup.html?test=gifter" target="_blank" title="Mở và chạy hiệu ứng viên ngọc vàng một lần">Lên cấp tặng quà</a>
         </p>
+      </div>
+      <!-- The Christmas features, one at a time (server/src/xmas.js); only with the snow globe. Nothing is saved. -->
+      <div class="card" id="xmasTestCard" hidden>
+        <h2>Thử tính năng Noel <small>hiện lên mọi overlay đang mở, kể cả trên live</small></h2>
+        <div class="test-buttons">
+          <button class="secondary" data-xmas-test="noel" title="Một bình luận nhắc tới Noel: đèn trời cam, tên ở ô Người tặng / người vào">🏮 Đèn trời</button>
+          <button class="secondary" data-xmas-test="wish" title="Một lời chúc: đèn trời vàng và Ennie đọc lời chúc lại">💌 Lời chúc + giọng Ennie</button>
+          <button class="secondary" data-xmas-test="like" title="Một đợt thả tim rơi vào quả cầu">❄️ Tim thành tuyết</button>
+          <button class="secondary" data-xmas-test="tree" title="Cây thông sáng từng tầng rồi ăn mừng, xong trở lại như cũ">🎄 Thắp cây thông</button>
+          <button class="secondary" data-xmas-test="next" title="Đếm ngược từ 10 giây, rồi xe bay và thả hộp quà thử">⏳ Đếm ngược 10 giây</button>
+          <button class="secondary" data-xmas-test="sleigh" title="Xe bay qua một lượt, không thả hộp quà">🛷 Xe bay qua</button>
+          <button class="secondary" data-xmas-test="catch" title="Hộp quà thử 60 giây, quà thật không tính">🎁 Thả hộp quà</button>
+          <button class="secondary" data-xmas-test="catch-won" title="Có người mở được hộp quà thử">🎉 Có người mở quà</button>
+          <button class="secondary" data-xmas-test="catch-missed" title="Hộp quà thử bay mất">🎈 Bay mất</button>
+          <button class="secondary" data-xmas-test="elves" title="Ba chú lùn khuân quà vào hũ">🧝 Chú lùn</button>
+          <button class="secondary" data-xmas-test="pile" title="Đống quà chồng lên đủ 12 hộp, xong trở lại như cũ">📦 Đống quà</button>
+          <button class="secondary" data-xmas-test="globe" title="Tuyết trong quả cầu xoáy lên, chuông rung">🔮 Lắc quả cầu</button>
+        </div>
+        <p class="hint" id="xmasTestNotice" role="status"></p>
       </div>
     </section>
   </main>

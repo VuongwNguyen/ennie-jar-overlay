@@ -5,14 +5,15 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 // Inner size of the glass body (px). The outline below drives both the drawing and the physics.
 const JAR = { w: 272, h: 356, corner: 80, neck: 112, belly: 134 };
 const CX = JAR.w / 2;
-// What holds the gifts: "jar", the glass jar, or "tank", a fish tank of the same size (tank.js draws it, and
-// tankdecor.js dresses its outside).
-// Chosen on the control page (data/effects.json, jarStyle), or ?theme=tank / ?theme=jar in the address.
+// What holds the gifts: "jar", the glass jar, "tank", a fish tank of the same size (tank.js draws it, and
+// tankdecor.js dresses its outside), or "snowglobe", the Christmas snow globe, which has the jar's shape and
+// physics and is dressed by season.js / xmas.js.
+// Chosen on the control page (data/effects.json, jarStyle), or ?theme=tank / ?theme=jar / ?theme=snowglobe.
 // It is read before anything is drawn, since the outline drives both the drawing and the physics: one quick
 // request to this same server, waited for, so the page never starts with the wrong shape.
-const THEME = (() => {
+const JAR_STYLE = (() => {
   const asked = new URLSearchParams(location.search).get("theme");
-  const STYLES = ["jar", "tank"];
+  const STYLES = ["jar", "tank", "snowglobe"];
   if (asked) return STYLES.includes(asked) ? asked : "jar";
   try {
     const request = new XMLHttpRequest();
@@ -24,6 +25,7 @@ const THEME = (() => {
     return "jar";
   }
 })();
+const THEME = JAR_STYLE === "tank" ? "tank" : "jar";
 const TANK = THEME === "tank";
 window.JAR_THEME = THEME;
 // The tank: straight glass walls, rounded at the bottom only, and water up to WATER_Y (in the jar's units).
@@ -292,7 +294,7 @@ function giftSize(event) {
 const ROSE_ID = "5655";
 const isRose = gift => (/^\d+$/.test(gift.id ?? "") ? gift.id === ROSE_ID : /rose|hoa hồng/i.test(gift.name || ""));
 function makeGiftEl(event, i) {
-  const emojis = isRose(event.gift) ? ["🌹", "🌹", "💗"] : ["💝", "✨", "🌸"];
+  const emojis = isRose(event.gift) ? ["🌹", "🌹", window.XMAS ? "❤️" : "💗"] : window.XMAS ? ["🎁", "❄️", "🎄"] : ["💝", "✨", "🌸"];
   const size = giftSize(event);
   const el = document.createElement("span");
   el.className = "gift-particle";
@@ -352,9 +354,10 @@ function fx(text, className = "") {
   return el;
 }
 const rand = (a, b) => a + Math.random() * (b - a);
+// At Christmas (season.js): snowflakes and gold stars, in snow white, gold, berry red and pine green.
 // In the fish tank: bubbles and stars of the sea in its blues and whites, instead of flowers and hearts.
-const SPARKS = TANK ? ["○", "◦", "✦", "○"] : ["✦", "✧", "✿", "♡"];
-const SPARK_COLORS = TANK ? ["#e9fbff", "#9fe3ff", "#ffffff", "#bff3ff"] : ["#fff4c2", "#ffc6e6", "#e2c6ff", "#ffffff"];
+const SPARKS = window.XMAS ? ["❄", "✦", "★", "❅"] : TANK ? ["○", "◦", "✦", "○"] : ["✦", "✧", "✿", "♡"];
+const SPARK_COLORS = window.XMAS ? ["#ffffff", "#ffe08a", "#ff5a64", "#9fe0b4"] : TANK ? ["#e9fbff", "#9fe3ff", "#ffffff", "#bff3ff"] : ["#fff4c2", "#ffc6e6", "#e2c6ff", "#ffffff"];
 
 function sparkleBurst(n) {
   for (let i = 0; i < n; i++) {
@@ -378,8 +381,8 @@ function floatText(coins) {
     .to(el, { y: MOUTH.y - 80, scale: 1, opacity: 0, duration: 1.12, ease: "power1.in" });
 }
 
-const CONFETTI = TANK ? ["★", "○", "✦", "◦", "★"] : ["♥", "♡", "✦", "✿", "★"];
-const CONFETTI_COLORS = TANK ? ["#ff9f6b", "#7fd3ff", "#ffe27a", "#ffffff", "#ff8fb8"] : ["#ff9ccf", "#f4d38d", "#d3a8ff", "#ffffff", "#9fe6d0"];
+const CONFETTI = window.XMAS ? ["❄", "★", "✦", "❅", "●"] : TANK ? ["★", "○", "✦", "◦", "★"] : ["♥", "♡", "✦", "✿", "★"];
+const CONFETTI_COLORS = window.XMAS ? ["#ffffff", "#f6d26b", "#e0303f", "#3fae6a", "#dff4ff"] : TANK ? ["#ff9f6b", "#7fd3ff", "#ffe27a", "#ffffff", "#ff8fb8"] : ["#ff9ccf", "#f4d38d", "#d3a8ff", "#ffffff", "#9fe6d0"];
 function confetti(n) {
   for (let i = 0; i < n; i++) {
     const dx = rand(-150, 150), up = rand(90, 190), fall = rand(40, 160), duration = rand(1.4, 2.1);
@@ -441,7 +444,7 @@ function celebrate(coins, tier) {
 
 function celebrateJar(coins, tier) {
   const wrap = $("jarWrap");
-  wrap.style.setProperty("--glow", tier === 2 ? "255 214 120" : tier === 1 ? "221 160 255" : "246 169 216");
+  wrap.style.setProperty("--glow", tier === 2 ? "255 214 120" : tier === 1 ? (window.XMAS ? "255 110 110" : "221 160 255") : (window.XMAS ? "200 235 255" : "246 169 216"));
   if (reduceMotion) return;
   shakeJar(tier);
   window.dogReact?.(tier);
@@ -474,10 +477,10 @@ function pour(event) {
 let burstFrom = 1000;
 socket.on("effects", settings => {
   if (Number.isFinite(settings?.burstFrom)) burstFrom = settings.burstFrom;
-  // Switched between the jar and the fish tank on the control page: this page starts over in the new one.
-  // The gifts come back from the server, as after any reload. A ?theme in the address stays as it is.
+  // Switched between the jar, the fish tank and the snow globe on the control page: this page starts over in
+  // the new one. The gifts come back from the server, as after any reload. A ?theme in the address stays.
   const style = settings?.jarStyle;
-  if (["jar", "tank"].includes(style) && style !== THEME && !new URLSearchParams(location.search).has("theme")) location.reload();
+  if (["jar", "tank", "snowglobe"].includes(style) && style !== JAR_STYLE && !new URLSearchParams(location.search).has("theme")) location.reload();
 });
 const pricePerGift = event => event.gift.diamondCount || coinsOf(event) / Math.max(1, event.gift.repeatCount || 1);
 
@@ -583,7 +586,7 @@ function renderDonorTags(donors) {
     const avatar = donors[tag.dataset.rank - 1]?.avatar ?? "";
     if (frame.dataset.avatar === avatar) continue; // reloading the same image would make it blink
     frame.dataset.avatar = avatar;
-    const heart = () => { frame.replaceChildren(); frame.textContent = TANK ? "🐚" : "♡"; };
+    const heart = () => { frame.replaceChildren(); frame.textContent = window.XMAS ? "★" : TANK ? "🐚" : "♡"; };
     if (!/^https?:\/\//i.test(avatar)) { heart(); continue; }
     const img = document.createElement("img");
     img.referrerPolicy = "no-referrer";
@@ -596,6 +599,7 @@ function renderDonorTags(donors) {
 
 function renderState(state) {
   setCoins(state.totalCoins);
+  window.jarDecorCoins?.(state.totalCoins); // the pile of presents at Christmas (xmas.js)
   renderDonorTags(state.topDonors);
   const list = $("overlayLeaders");
   list.replaceChildren();

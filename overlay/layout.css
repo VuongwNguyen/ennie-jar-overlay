@@ -84,6 +84,8 @@ kbd { background: #3a3a3a; border-radius: 3px; padding: 0 4px; font: 11px ui-mon
 .scrub:hover { color: var(--text); }
 .check { display: flex; align-items: center; gap: 8px; margin-top: 8px; cursor: pointer; }
 .check input { accent-color: var(--accent); }
+/* Settings a part does not have stay hidden, whatever display their row has. */
+[hidden] { display: none !important; }
 .scale-row { display: grid; grid-template-columns: auto 1fr 44px; gap: 8px; align-items: center; margin-top: 10px; }
 .scale-row input { accent-color: var(--accent); padding: 0; background: none; }
 .scale-row output { text-align: right; font-variant-numeric: tabular-nums; }
