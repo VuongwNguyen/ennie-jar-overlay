@@ -948,11 +948,10 @@
       standStill();
     });
     addEventListener("resize", standStill);
-    flySleigh = (golden = false) => {
+    flySleigh = () => {
       if (PREVIEW) return standStill();
-      // Hidden on the layout page: he does not come, but his golden present still does.
-      if (flight === "off") { if (golden) socket.emit("xmas-catch-open"); return; }
-      if (flying || !team3d) return;
+      // Hidden on the layout page: he does not come (his golden present still does, server/src/xmas.js).
+      if (flight === "off" || flying || !team3d) return;
       flying = true;
       fitSky();
       const { left, right, top } = snowArea();
@@ -1002,25 +1001,27 @@
         .to(hoho, { y: -4, duration: 0.25, ease: "sine.inOut", yoyo: true, repeat: 5 }, 1.15)
         .to(hoho, { opacity: 0, duration: 0.4 }, 3.4)
         .add(() => dropPresent(), Math.max(0.5, Math.min(LENGTH - 1, dropAt)))
-        // The golden present, as it comes over the left of the frame (the server says what catches it).
-        .add(() => golden && socket.emit("xmas-catch-open"), LENGTH * 0.3)
         // As it leaves, the snow in the globe whirls up after it.
         .add(() => swirlGlobe(2), LENGTH - 0.6);
     };
-    // Every 5 minutes or so (and whenever a big gift lands).
-    // On these rounds he also drops his golden present for the viewers to catch (below).
-    const later = () => gsap.delayedCall(random(280, 320), () => { flySleigh(true); later(); });
-    // For trying it from the browser's console: xmasFlySleigh(true) sends him round with the golden present.
-    window.xmasFlySleigh = golden => flySleigh(golden);
+    // Every 5 minutes, when the server says (server/src/xmas.js, so every page flies together and the countdown
+    // holds), and whenever a big gift lands. The server starts the rounds once a page like this is open.
     gsap.set(sleigh, { opacity: 0 });
-    gsap.delayedCall(6, () => { flySleigh(true); later(); });
+    socket.on("xmas-sleigh", () => flySleigh());
+    if (!PREVIEW) {
+      const hello = () => socket.emit("xmas-hello");
+      socket.on("connect", hello);
+      if (socket.connected) hello();
+    }
+    // For trying it from the browser's console.
+    window.xmasFlySleigh = () => flySleigh();
 
     // "Thử tính năng Noel" on the control page (server/src/xmas.js): one thing tried at a time. Comments, likes
     // and the golden present come as the real ones do. Nothing is saved.
     socket.on("xmas-test", ({ what } = {}) => {
       if (PREVIEW) return;
       const tests = {
-        sleigh: () => flySleigh(false),
+        sleigh: () => flySleigh(),
         tree: testTree,
         pile: testPile,
         elves: () => elvesFor(2),
@@ -1244,6 +1245,7 @@
       if (round?.state === "open") openCatch(round);
       else if (round?.state === "won") wonCatch(round);
       else if (round?.state === "missed") missedCatch(round);
+      else if (round?.state === "off" && catchRound?.id === round.id) clearCatch();
     });
   }
 

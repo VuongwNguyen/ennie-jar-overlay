@@ -4,10 +4,14 @@
 //   (kind "wish");
 // - likes: passed on, a few at a time, as snow falling into the globe, with the live's total of likes, which
 //   lights up the tree outside one tier at a time ("xmas-like");
-// - catching Santa's golden present: when his sleigh drops it (the overlay says "xmas-catch-open"), the first
-//   person to send a gift of the price it shows, within CATCH_SECONDS, catches it and wins a little treat
+// - Santa's rounds: every few minutes (settings) while a Christmas overlay is open, his sleigh flies past ("xmas-sleigh") and
+//   drops his golden present; when the next one is goes to the overlays ("xmas-next"), which count down to it;
+// - catching that present: the first
+//   person to send a gift of the price it shows, within the time set, catches it and wins a little treat
 //   ("xmas-catch"). The prices are real ones gifts have, from 1 to 100 coins.
-const CATCH_SECONDS = 60;
+const FIRST_MS = 6000;
+const DROP_MS = 2700;             // into the flight, when the present is dropped
+const FORGET_MS = 60 * 1000;      // a reload shorter than this keeps the rounds as they were
 const CATCH_GAP_MS = 60 * 1000;   // a new present at most once a minute, however many overlays ask
 const PRICES = [1, 5, 10, 15, 20, 30, 99, 100];
 const LIKE_SEND_MS = 400;
@@ -25,9 +29,14 @@ const REWARDS = [
 // Without accents and in lower case, for finding words whichever way they are typed.
 const plain = text => String(text ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/g, "d").replace(/Đ/g, "d").toLowerCase();
 const WISH = /\bchuc\b|merry|xmas|happy\s*(new\s*year|christmas)|giang\s*sinh\s*vui|noel\s*vui/;
-const NOEL = /noel|giang\s*sinh|christmas|xmas|merry|ong\s*gia|tuan\s*loc|🎄|🎅|🤶|⛄|❄️|🦌|🎁/;
+// Whole words only ("trong gia đình" is not "ông già"), and not the snowflake, which people have in their names.
+const NOEL = /\bnoel\b|\bgiang\s*sinh\b|christmas|\bx-?mas\b|\bmerry\b|\bong\s+gia\s+(noel|tuyet)\b|\btuan\s*loc\b|🎄|🎅|🤶|⛄|🦌/u;
 
-export function createXmas({ app, io, catalog }) {
+export function createXmas({ app, io, catalog, settings = () => ({}) }) {
+  // From data/effects.json (index.js): the golden present on or off, how long it waits, and how often Santa comes.
+  const goldenOn = () => settings().golden !== false;
+  const catchSeconds = () => settings().goldenSeconds ?? 60;
+  const everyMs = () => (settings().goldenEvery ?? 5) * 60_000;
   let likes = 0, likeTotal = 0, likeTimer = null;
   let round = null, lastRound = 0, roundTimer = null;
   const publicUser = user => ({ id: user.id, nickname: user.nickname, avatar: user.avatar || "" });
@@ -59,11 +68,11 @@ export function createXmas({ app, io, catalog }) {
 
   function openRound() {
     const now = Date.now();
-    if (round || now - lastRound < CATCH_GAP_MS) return;
+    if (!goldenOn() || round || now - lastRound < CATCH_GAP_MS) return;
     const prices = PRICES.filter(price => giftFor(price));
     if (!prices.length) return;
     const price = prices[Math.floor(Math.random() * prices.length)];
-    round = { id: now.toString(36), price, gift: giftFor(price), seconds: CATCH_SECONDS, endsAt: now + CATCH_SECONDS * 1000 };
+    round = { id: now.toString(36), price, gift: giftFor(price), seconds: catchSeconds(), endsAt: now + catchSeconds() * 1000 };
     lastRound = now;
     clearTimeout(testTimer);
     testRound = null;
@@ -72,7 +81,56 @@ export function createXmas({ app, io, catalog }) {
       if (!round) return;
       io.emit("xmas-catch", { state: "missed", id: round.id, price: round.price });
       round = null;
-    }, CATCH_SECONDS * 1000);
+    }, catchSeconds() * 1000);
+  }
+
+  // Santa's rounds. They start a moment after the first overlay opens, and go on through reloads.
+  const watching = new Set();
+  let nextAt = 0, nextTimer = null, forgetTimer = null;
+  // Nothing to count down to while the golden present is switched off.
+  const next = () => ({ at: (goldenOn() && nextAt) || null, every: everyMs(), now: Date.now() });
+  // Switched on or off on the control page: a present that is out goes at once, and nobody wins it. A new time
+  // between rounds, or the present switched on again, starts the countdown from its full time; a new waiting time
+  // counts from the next present.
+  function goldenChanged(restart) {
+    if (restart && nextAt) schedule(everyMs());
+    if (!goldenOn() && round) {
+      clearTimeout(roundTimer);
+      io.emit("xmas-catch", { state: "off", id: round.id });
+      round = null;
+    }
+    // A test one that is out goes too.
+    if (!goldenOn() && testRound) {
+      clearTimeout(testTimer);
+      io.emit("xmas-catch", { state: "off", id: testRound.id });
+      testRound = null;
+    }
+    io.emit("xmas-next", next());
+  }
+  function schedule(ms) {
+    clearTimeout(nextTimer);
+    nextAt = Date.now() + ms;
+    nextTimer = setTimeout(fly, ms);
+    io.emit("xmas-next", next());
+  }
+  function fly() {
+    io.emit("xmas-sleigh");
+    setTimeout(openRound, DROP_MS);
+    schedule(everyMs());
+  }
+  function watch(socket) {
+    clearTimeout(forgetTimer);
+    watching.add(socket.id);
+    if (!nextAt) schedule(FIRST_MS);
+  }
+  function unwatch(socket) {
+    if (!watching.delete(socket.id) || watching.size) return;
+    clearTimeout(forgetTimer);
+    forgetTimer = setTimeout(() => {
+      clearTimeout(nextTimer);
+      nextAt = 0;
+      io.emit("xmas-next", next());
+    }, FORGET_MS);
   }
 
   // A gift that has been credited (index.js handleGift): the first one of the right price catches the present.
@@ -89,10 +147,10 @@ export function createXmas({ app, io, catalog }) {
   let testRound = null, testTimer = null;
   function openTest() {
     const price = PRICES[Math.floor(Math.random() * PRICES.length)], now = Date.now();
-    testRound = { id: `test-${now.toString(36)}`, price, gift: giftFor(price), seconds: CATCH_SECONDS, endsAt: now + CATCH_SECONDS * 1000 };
+    testRound = { id: `test-${now.toString(36)}`, price, gift: giftFor(price), seconds: catchSeconds(), endsAt: now + catchSeconds() * 1000 };
     io.emit("xmas-catch", { state: "open", ...testRound });
     clearTimeout(testTimer);
-    testTimer = setTimeout(() => endTest("missed"), CATCH_SECONDS * 1000);
+    testTimer = setTimeout(() => endTest("missed"), catchSeconds() * 1000);
   }
   function endTest(state) {
     clearTimeout(testTimer);
@@ -111,11 +169,20 @@ export function createXmas({ app, io, catalog }) {
     "catch-won": () => { if (!testRound) openTest(); clearTimeout(testTimer); testTimer = setTimeout(() => endTest("won"), 1500); },
     "catch-missed": () => { if (!testRound) openTest(); clearTimeout(testTimer); testTimer = setTimeout(() => endTest("missed"), 1500); }
   };
+  // The countdown from ten, then the sleigh and a test present; after it the real countdown again.
+  TESTS.next = () => {
+    io.emit("xmas-next", { at: Date.now() + 10_000, every: everyMs(), now: Date.now() });
+    setTimeout(() => {
+      io.emit("xmas-test", { what: "sleigh" });
+      io.emit("xmas-next", next());
+      setTimeout(() => { if (!round) openTest(); }, DROP_MS);
+    }, 10_000);
+  };
   for (const what of ["sleigh", "tree", "pile", "elves", "globe"]) TESTS[what] = () => io.emit("xmas-test", { what });
   app.post("/api/xmas/test", (req, res) => {
     const what = String(req.body?.what ?? "");
     if (!Object.hasOwn(TESTS, what)) return res.status(400).json({ error: "Không có tính năng này" });
-    if (what.startsWith("catch") && round) return res.status(409).json({ error: "Đang có hộp quà thật, đợi xong rồi thử" });
+    if ((what === "next" || what.startsWith("catch")) && round) return res.status(409).json({ error: "Đang có hộp quà thật, đợi xong rồi thử" });
     TESTS[what](String(req.body?.nickname ?? "").trim().slice(0, 40) || "Người thử");
     res.json({ ok: true });
   });
@@ -137,8 +204,11 @@ export function createXmas({ app, io, catalog }) {
       else if (source === "like") onLike(extra?.count, extra?.total);
     },
     onGift,
+    goldenChanged,
     greet(socket) {
-      socket.on("xmas-catch-open", openRound);
+      socket.on("xmas-hello", () => watch(socket));
+      socket.on("disconnect", () => unwatch(socket));
+      socket.emit("xmas-next", next());
       if (round) socket.emit("xmas-catch", { state: "open", ...round });
     }
   };

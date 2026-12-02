@@ -399,7 +399,10 @@ const effectsSaver = autoSave({
 const showEffects = settings => {
   if (document.activeElement !== $("burstFrom")) $("burstFrom").value = settings.burstFrom;
   for (const button of document.querySelectorAll("[data-jar-style]")) button.setAttribute("aria-checked", String(button.dataset.jarStyle === (settings.jarStyle ?? "jar")));
-  $("xmasTestCard").hidden = settings.jarStyle !== "snowglobe";
+  $("xmasTestCard").hidden = $("goldenCard").hidden = settings.jarStyle !== "snowglobe";
+  $("goldenOn").checked = settings.golden !== false;
+  for (const id of ["goldenSeconds", "goldenEvery"]) if (document.activeElement !== $(id)) $(id).value = settings[id];
+  $("goldenLabel").textContent = settings.golden !== false ? "Bật" : "Tắt";
   effectsSaver.known({ burstFrom: settings.burstFrom });
 };
 // The jar, the fish tank or the snow globe: the overlays switch over by themselves (overlay.js and season.js
@@ -416,6 +419,50 @@ document.querySelectorAll("[data-jar-style]").forEach(button => button.addEventL
     notify("jarStyleNotice", "Không đổi được, thử lại.", true);
   }
 }));
+// How long Santa's golden present waits, and how often he comes; saved by themselves.
+const goldenTimes = autoSave({
+  collect: () => {
+    const goldenSeconds = Math.round(Number($("goldenSeconds").value)), goldenEvery = Math.round(Number($("goldenEvery").value));
+    if ($("goldenSeconds").value === "" || $("goldenEvery").value === "") return null;
+    if (!(goldenSeconds >= 10 && goldenSeconds <= 300) || !(goldenEvery >= 2 && goldenEvery <= 60)) {
+      notify("goldenNotice", "Hộp quà chờ 10–300 giây, xe bay mỗi 2–60 phút.", true);
+      return null;
+    }
+    return { goldenSeconds, goldenEvery };
+  },
+  send: async data => {
+    try {
+      const { ok, body: saved } = await post("/api/effects", data);
+      if (!ok) throw new Error("not saved");
+      notify("goldenNotice", saved.goldenSeconds < data.goldenSeconds
+        ? `Hộp quà chỉ chờ được ${saved.goldenSeconds} giây khi xe bay mỗi ${saved.goldenEvery} phút ✓`
+        : `Đã lưu: chờ ${saved.goldenSeconds} giây, xe bay mỗi ${saved.goldenEvery} phút ✓`);
+      return true;
+    } catch {
+      notify("goldenNotice", "Không lưu được, thử lại.", true);
+      return false;
+    }
+  }
+});
+for (const id of ["goldenSeconds", "goldenEvery"]) {
+  $(id).addEventListener("input", () => goldenTimes.soon(900));
+  $(id).addEventListener("change", () => goldenTimes.now());
+}
+// Santa's golden present on or off, saved at once.
+$("goldenOn").addEventListener("change", async () => {
+  const golden = $("goldenOn").checked;
+  $("goldenOn").disabled = true;
+  try {
+    const { ok, body: saved } = await post("/api/effects", { golden });
+    if (!ok) throw new Error("not saved");
+    showEffects(saved);
+    notify("goldenNotice", saved.golden ? "Đã bật hộp quà ✓" : "Đã tắt hộp quà ✓");
+  } catch {
+    $("goldenOn").checked = !golden;
+    notify("goldenNotice", "Không lưu được, thử lại.", true);
+  }
+  $("goldenOn").disabled = false;
+});
 fetch("/api/effects").then(res => res.json()).then(showEffects).catch(() => {});
 socket.on("effects", showEffects);
 $("effectsForm").addEventListener("submit", event => { event.preventDefault(); effectsSaver.now(); });

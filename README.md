@@ -77,7 +77,7 @@ Chú chó dưới sàn hũ là **Ennie thật**: các khung hình của video ti
 Kích thước chú chó là hằng `SIZE` đầu `overlay/dogsprite.js`. Muốn thêm động tác (chạy, ngồi), dựng thêm video của Ennie rồi cho qua cùng quy trình trong `tools/video_sprites/README.md`.
 
 ### Bố cục
-`layout.html` chỉnh ba lớp: `jar`, `welcome`, `heart`. Hũ có thêm thông số `drop`, là độ cao trần mà quà rơi xuống, có thể cao hơn khung hũ. Hộp quà ông già Noel (`catch`, mùa Noel) có ô chọn **Kiểu**: thanh ngang, thẻ lớn, vé vàng, huy hiệu tròn, cột dọc, chỉ chữ. Xe ông già Noel (`sleigh`) bay ngang khung của nó và to vừa khung. Hai lớp này chỉ hiện trong trang bố cục khi chọn hũ Quả cầu tuyết. Bố cục lưu ở `data/layout.json`. Nút **Tải lại overlay** trên trang điều khiển tải lại mọi overlay đang mở.
+`layout.html` chỉnh ba lớp: `jar`, `welcome`, `heart`. Hũ có thêm thông số `drop`, là độ cao trần mà quà rơi xuống, có thể cao hơn khung hũ. Hộp quà ông già Noel (`catch`, mùa Noel) có ô chọn **Kiểu**: thanh ngang, thẻ lớn, vé vàng, huy hiệu tròn, cột dọc, chỉ chữ. Xe ông già Noel (`sleigh`) bay ngang khung của nó và to vừa khung. Ô **Hiện đếm ngược** của hộp quà bật dải dọc đếm tới lần kế tiếp, sát Vách trái hoặc Vách phải của hũ, cùng bên và ngang độ cao với hộp quà. Các lớp này chỉ hiện trong trang bố cục khi chọn hũ Quả cầu tuyết. Bố cục lưu ở `data/layout.json`. Nút **Tải lại overlay** trên trang điều khiển tải lại mọi overlay đang mở.
 
 ### Giả lập
 Trang điều khiển có mục **Giả lập** để gửi quà thử và người vào live thử (giả làm người vào, chat, like, social hoặc quà), không ảnh hưởng TikTok.

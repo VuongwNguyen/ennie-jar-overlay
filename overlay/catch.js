@@ -87,10 +87,17 @@
     hideIn(MISSED_MS);
   }
 
+  // Switched off on the control page while it was out.
+  function off({ id }) {
+    if (round?.id !== id) return;
+    clearInterval(ticker);
+    hideIn(0);
+  }
+
   setStyle(params.get("style"));
   if (preview) {
     open({ id: "preview", price: 10, seconds: 60, gift: { name: "Quà thử", image: "" } });
     return;
   }
-  io().on("xmas-catch", event => ({ open, won, missed })[event?.state]?.(event));
+  io().on("xmas-catch", event => ({ open, won, missed, off })[event?.state]?.(event));
 })();

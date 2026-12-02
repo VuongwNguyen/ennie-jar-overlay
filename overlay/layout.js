@@ -605,6 +605,8 @@
     $("styleRow").hidden = !("style" in layer);
     if ("style" in layer) $("catchStyle").value = layer.style;
     $("catchStyle").disabled = layer.locked;
+    $("countdownRow").hidden = !("countdown" in layer);
+    $("countdown").checked = layer.countdown !== false;
     for (const [key, input] of Object.entries(fields)) if (document.activeElement !== input) input.value = layer[key] ?? "";
     $("ratio").checked = layer.ratio !== false;
     $("visible").checked = layer.visible;
@@ -713,6 +715,7 @@
     renderBoxes(); renderProps(); pushPreview();
   });
   $("scale").addEventListener("change", () => { if (scaleBefore) { record(scaleBefore); scaleBefore = null; } });
+  $("countdown").onchange = event => change(() => { layerById(selected).countdown = event.target.checked; });
   $("ratio").onchange = event => change(() => { layerById(selected).ratio = event.target.checked; });
   $("visible").onchange = event => change(() => { layerById(selected).visible = event.target.checked; });
   $("locked").onchange = event => change(() => { layerById(selected).locked = event.target.checked; });

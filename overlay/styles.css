@@ -181,6 +181,9 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 .big-link:hover { background: #fbdcea; }
 .effects-form { grid-template-columns: auto 120px 1fr auto; align-items: center; }
+.golden-times { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 10px; }
+.golden-times label { display: flex; align-items: center; gap: 8px; }
+.golden-times input { width: 84px; }
 .effects-label, .effects-unit { color: var(--muted); font-size: 13px; }
 
 /* ---------- Lists ---------- */

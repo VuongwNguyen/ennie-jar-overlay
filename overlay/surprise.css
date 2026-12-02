@@ -1,0 +1,16 @@
+/* The countdown to Santa's next round (surprise.js): a small, quiet upright strip against the wall, read from the
+   top down. See-through, so it does not draw the eye away from the streamer. */
+html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
+.strip { position: absolute; left: 0; top: 0; transform-origin: 0 0; box-sizing: border-box; width: 48px; height: 250px;
+  padding: 14px 4px 12px; display: flex; flex-direction: column; align-items: center; gap: 10px; background: #1a060a8c; color: #fff;
+  font: 600 19px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: .03em; text-shadow: 0 1px 2px #000a; transition: transform .6s ease-in-out; }
+.strip[hidden] { display: none; }
+/* Flat against the wall, rounded on the side of the picture. */
+.strip[data-side="left"] { border-radius: 0 14px 14px 0; }
+.strip[data-side="right"] { border-radius: 14px 0 0 14px; }
+.middle { flex: 1; min-height: 0; display: flex; align-items: stretch; gap: 7px; }
+.strip[data-side="right"] .middle { flex-direction: row-reverse; }
+.words { writing-mode: vertical-rl; display: flex; align-items: center; justify-content: center; white-space: nowrap; line-height: 1.2; }
+/* Emptying from the top as the time runs down. */
+.bar { width: 3px; border-radius: 2px; background: linear-gradient(#ffffffd9, #ffffffd9) 0 100% / 100% calc(var(--left, 1) * 100%) no-repeat, #ffffff33; }
+.time { font-weight: 700; font-size: 18px; letter-spacing: 0; font-variant-numeric: tabular-nums; }

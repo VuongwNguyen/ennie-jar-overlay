@@ -112,7 +112,7 @@ const giftLog = createGiftLog(dataDir);
 const giftCatalog = createGiftCatalog(dataDir);
 const jarGame = createJarGame({ app, io, dataDir, getState: () => state, persist, catalog: giftCatalog });
 // Comments, likes and Santa's golden present for the Christmas jar (xmas.js).
-const xmas = createXmas({ app, io, catalog: giftCatalog });
+const xmas = createXmas({ app, io, catalog: giftCatalog, settings: () => effects });
 const seenEvents = new Set();
 // source: "tiktok" for a real gift, "test" for one sent from the control page.
 async function handleGift(raw, source = "tiktok") {
@@ -505,8 +505,8 @@ const LAYERS = {
   // veil: how solid its background is, 0-100 (see pk.html).
   pk: { name: "Trò chơi trên hũ", x: 140, y: 330, w: 800, h: 300, veil: 55 },
   // Santa's golden present at Christmas (catch.html), above the streamer's head by default; style: one of
-  // CATCH_STYLES.
-  catch: { name: "Hộp quà ông già Noel", x: 140, y: 186, w: 800, h: 140, style: "strip" },
+  // CATCH_STYLES. countdown: whether the countdown to the next one (surprise.html) shows on the wall beside it.
+  catch: { name: "Hộp quà ông già Noel", x: 140, y: 186, w: 800, h: 140, style: "strip", countdown: true },
   // Where Santa's sleigh flies at Christmas (xmas.js, drawn by the jar's page): across this box, as big as it is
   // tall.
   sleigh: { name: "Xe ông già Noel", x: 0, y: 470, w: 1080, h: 554, ratio: false }
@@ -537,7 +537,8 @@ function cleanLayout(input) {
       ratio: item.ratio !== false,
       ...("drop" in base ? { drop: num(item.drop, base.drop, -STAGE.h, 2 * STAGE.h) } : {}),
       ...("veil" in base ? { veil: num(item.veil, base.veil, 0, 100) } : {}),
-      ...("style" in base ? { style: Object.hasOwn(CATCH_STYLES, item.style ?? "") ? item.style : base.style } : {})
+      ...("style" in base ? { style: Object.hasOwn(CATCH_STYLES, item.style ?? "") ? item.style : base.style } : {}),
+      ...("countdown" in base ? { countdown: item.countdown !== false } : {})
     });
   }
   // The floor is never above the top of the box; a layout saved before there was one has it at the box's bottom.
@@ -567,16 +568,24 @@ let layoutWrite = Promise.resolve();
 // jarStyle is what holds the gifts: "jar", the glass jar, "tank", the fish tank (tank.js), or "snowglobe", the
 // Christmas snow globe: the jar's shape with every overlay dressed for Christmas (season.js, xmas.js); the
 // usual pink look is kept as it is, so switching back to the jar is all it takes once Christmas is over.
+// golden turns Santa's golden present (xmas.js) on and off; his sleigh flies either way. goldenSeconds is how long
+// the present waits, goldenEvery how many minutes from one of his rounds to the next.
 // A setting left out of a change keeps its value (base), so saving one does not reset the other.
 const effectsFile = path.join(dataDir, "effects.json");
 const JAR_STYLES = ["jar", "tank", "snowglobe"];
-const DEFAULT_EFFECTS = { burstFrom: 1000, jarStyle: "jar" };
+const DEFAULT_EFFECTS = { burstFrom: 1000, jarStyle: "jar", golden: true, goldenSeconds: 60, goldenEvery: 5 };
 let effects = { ...DEFAULT_EFFECTS };
 const cleanEffects = (input, base = DEFAULT_EFFECTS) => {
+  const between = (value, fallback, min, max) => (Number.isFinite(Number(value)) && value !== "" && value !== null ? Math.max(min, Math.min(max, Math.round(Number(value)))) : fallback);
+  const goldenEvery = between(input?.goldenEvery ?? base.goldenEvery, base.goldenEvery, 2, 60);
   const n = Math.round(Number(input?.burstFrom ?? base.burstFrom));
   return {
     burstFrom: Number.isFinite(n) ? Math.max(0, Math.min(1_000_000, n)) : base.burstFrom,
-    jarStyle: JAR_STYLES.includes(input?.jarStyle) ? input.jarStyle : base.jarStyle
+    jarStyle: JAR_STYLES.includes(input?.jarStyle) ? input.jarStyle : base.jarStyle,
+    golden: typeof input?.golden === "boolean" ? input.golden : base.golden,
+    goldenEvery,
+    // Over, with who opened it shown, before the next round.
+    goldenSeconds: between(input?.goldenSeconds ?? base.goldenSeconds, base.goldenSeconds, 10, Math.min(300, goldenEvery * 60 - 20))
   };
 };
 async function loadEffects() {
@@ -588,8 +597,10 @@ async function loadEffects() {
 }
 app.get("/api/effects", (_req, res) => res.json(effects));
 app.post("/api/effects", async (req, res) => {
+  const before = effects;
   effects = cleanEffects(req.body, effects);
   io.emit("effects", effects);
+  if (effects.golden !== before.golden || effects.goldenEvery !== before.goldenEvery) xmas.goldenChanged(effects.goldenEvery !== before.goldenEvery || (effects.golden && !before.golden));
   await mkdir(dataDir, { recursive: true });
   await writeFile(`${effectsFile}.tmp`, JSON.stringify(effects, null, 2), "utf8");
   await rename(`${effectsFile}.tmp`, effectsFile);

@@ -86,6 +86,15 @@ export function mapTikTokUser(user) {
   };
 }
 
+// What a chat message says, or how many likes a like message adds and the live's total (for the Christmas jar,
+// server/src/xmas.js). Newer TikTok messages (all those recorded on real lives) name these content, count and
+// total; older ones comment, likeCount and totalLikeCount.
+export function mapTikTokSaid(data, source) {
+  if (source === "chat") return { text: String(data?.content ?? data?.comment ?? "") };
+  if (source === "like") return { count: Number(data?.count ?? data?.likeCount) || 1, total: Number(data?.total ?? data?.totalLikeCount) || 0 };
+  return null;
+}
+
 // Maps a raw TikTok "member" message (a viewer joining the live) to { user }.
 export function mapTikTokMember(data) {
   const user = mapTikTokUser(data?.user);
@@ -277,10 +286,7 @@ export function createTikTokAdapter({ onGift, onMember, onUser, onLevelUp, onSta
         // Chat says whether they subscribe to this streamer, which is taken to mean a Super Fan (never seen
         // true on a real live yet).
         if (data?.userIdentity?.isSubscriberOfAnchor) user.superFan = true;
-        // What was said, or how many likes and the live's total (for the Christmas jar, server/src/xmas.js).
-        const extra = source === "chat" ? { text: data?.comment ?? "" }
-          : source === "like" ? { count: data?.likeCount, total: data?.totalLikeCount } : null;
-        onUser?.(user, source, extra);
+        onUser?.(user, source, mapTikTokSaid(data, source));
       });
     }
     // Straight from the socket, before the library sorts the messages: it skips the kinds it cannot read.

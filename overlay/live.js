@@ -28,12 +28,13 @@
     if (id === "welcome") query.set("layer", "");
     if (id === "pk" && Number.isFinite(layer.veil)) query.set("veil", layer.veil);
     if (id === "catch" && layer.style) query.set("style", layer.style);
+    if (id === "surprise" && strip) query.set("side", strip.side);
     if (preview) {
       query.set("preview", "");
       if (id === "welcome") query.set("test", "hold");
       if (id === "heart" || id === "levelup") query.set("hold", "");
     }
-    const page = { jar: "/overlay.html", welcome: "/welcome.html", heart: "/heart.html", levelup: "/levelup.html", pk: "/pk.html", catch: "/catch.html" }[id];
+    const page = { jar: "/overlay.html", welcome: "/welcome.html", heart: "/heart.html", levelup: "/levelup.html", pk: "/pk.html", catch: "/catch.html", surprise: "/surprise.html" }[id];
     const search = query.toString().replace(/=(&|$)/g, "$1");
     return page && (search ? `${page}?${search}` : page);
   }
@@ -45,6 +46,9 @@
     Number.isFinite(layer.wallLeft) ? layer.wallLeft : layer.x,
     Number.isFinite(layer.wallRight) ? layer.wallRight : layer.x + layer.w
   ];
+
+  // The countdown beside the golden present: not a part of its own, but placed by it (surprise-place.js).
+  let strip = null;
 
   const frames = new Map();
   // The jar's page covers the whole stage (for the big gift effect) and is told where its box is and how
@@ -68,6 +72,7 @@
       tellBox(frame);
       if (id === "jar") tellSleigh(frame);
       if (Number.isFinite(frame._veil)) frame.contentWindow?.postMessage({ type: "veil", veil: frame._veil }, location.origin);
+      if (frame._side) frame.contentWindow?.postMessage({ type: "side", side: frame._side }, location.origin);
       if (frame._style) frame.contentWindow?.postMessage({ type: "style", style: frame._style }, location.origin);
     });
     stage.append(frame);
@@ -77,6 +82,8 @@
 
   function apply(layers) {
     if (!Array.isArray(layers)) return;
+    strip = window.placeSurprise(layers, STAGE);
+    layers = layers.filter(layer => layer.id !== "surprise").concat(strip ?? { id: "surprise", visible: false });
     const way = layers.find(layer => layer.id === "sleigh");
     const next = !way ? null : way.visible === false ? "off" : { x: way.x, y: way.y, w: way.w, h: way.h };
     if (JSON.stringify(next) !== JSON.stringify(sleigh)) {
@@ -111,6 +118,10 @@
           try { frame.contentWindow?.postMessage({ type: "style", style: layer.style }, location.origin); } catch { /* not loaded */ }
         }
         const bleed = BLEED[layer.id] ?? 0;
+        if (layer.id === "surprise" && frame._side !== strip.side) {
+          frame._side = strip.side;
+          try { frame.contentWindow?.postMessage({ type: "side", side: frame._side }, location.origin); } catch { /* not loaded */ }
+        }
         style.left = `${layer.x - layer.w * bleed}px`;
         style.top = `${layer.y - layer.h * bleed}px`;
         style.width = `${layer.w * (1 + 2 * bleed)}px`;

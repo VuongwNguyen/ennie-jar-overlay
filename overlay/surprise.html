@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ennie Surprise</title>
+  <!-- The countdown to Santa's next round (server/src/xmas.js), an upright strip along one of the layout's walls;
+       a part of its own on live.html. Christmas only; empty the rest of the time.
+       surprise.html?side=left|right says which wall; ?preview shows a sample standing still. -->
+  <script src="/season.js"></script>
+  <link rel="stylesheet" href="/surprise.css">
+</head>
+<body>
+  <div class="strip" id="strip" data-side="left" hidden>
+    <div class="middle"><i class="bar"></i><span class="words">Bất ngờ sau</span></div>
+    <b class="time" id="time">5:00</b>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/surprise.js"></script>
+</body>
+</html>
