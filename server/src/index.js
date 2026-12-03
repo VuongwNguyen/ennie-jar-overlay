@@ -39,6 +39,11 @@ app.use("/vendor/three", express.static(path.join(projectRoot, "node_modules/thr
 app.get("/vendor/pacifico.woff2", (_req, res) => {
   res.sendFile(path.join(projectRoot, "node_modules/@fontsource/pacifico/files/pacifico-latin-400-normal.woff2"));
 });
+// Its Vietnamese letters (ắ, ơ, ư, đ…), which the Latin file does not have: without them the browser builds the
+// letter from parts and the marks land in the wrong place.
+app.get("/vendor/pacifico-vietnamese.woff2", (_req, res) => {
+  res.sendFile(path.join(projectRoot, "node_modules/@fontsource/pacifico/files/pacifico-vietnamese-400-normal.woff2"));
+});
 
 const freshState = () => ({ sessionId: randomUUID(), startedAt: Date.now(), totalCoins: 0, gifts: 0, donors: {}, jar: [], stolen: 0 });
 let state;
@@ -111,20 +116,25 @@ function normalizeGift(input = {}) {
 const giftLog = createGiftLog(dataDir);
 // What each gift costs and looks like (gift-catalog.js), for choosing the jar game's gifts by price.
 const giftCatalog = createGiftCatalog(dataDir);
-// Only one game at a time: switching the jar game on switches "Cá Sấu Cắn" off, and the other way round.
-const jarGame = createJarGame({ app, io, dataDir, getState: () => state, persist, catalog: giftCatalog, onTurnedOn: () => crocGame.turnOff() });
+// Only one game at a time: switching the jar game on switches "Khủng Long Cắn" off, and the other way round.
+// Whichever game is on, Christmas pauses (the welcome and the team heart go on); with both off it goes on again.
+const pauseForGames = () => xmas.setPaused(jarGame.settings().on === true || crocGame.isOn());
+const jarGame = createJarGame({
+  app, io, dataDir, getState: () => state, persist, catalog: giftCatalog,
+  onTurnedOn: () => crocGame.turnOff(),
+  onSwitched: pauseForGames
+});
 // Comments, likes and Santa's golden present for the Christmas jar (xmas.js).
 const xmas = createXmas({ app, io, catalog: giftCatalog, settings: () => effects });
-// "Cá Sấu Cắn", the survival game played by comment (croc-game.js, croc.html).
+// "Khủng Long Cắn", the survival game played by comment (croc-game.js, croc.html).
 const crocGame = createCrocGame({
   app, io, dataDir,
   // The dares Ennie may owe when a viewer beats her (the jar game's list).
   getDares: () => jarGame.settings().dares,
-  // Switched on: the jar game goes off and Christmas pauses (the welcome and the team heart go on); switched
-  // off: Christmas goes on again.
+  // Switched on: the jar game goes off. Either way, Christmas pauses while a game is on.
   onSwitch: async on => {
     if (on) await jarGame.turnOff();
-    xmas.setPaused(on);
+    pauseForGames();
   }
 });
 const seenEvents = new Set();
@@ -524,9 +534,9 @@ const LAYERS = {
   // Where Santa's sleigh flies at Christmas (xmas.js, drawn by the jar's page): across this box, as big as it is
   // tall.
   sleigh: { name: "Xe ông già Noel", x: 0, y: 470, w: 1080, h: 554, ratio: false },
-  // "Cá Sấu Cắn" (croc.html): the crocodile, its teeth, whose turn it is and who is still in. Small, in the bottom
+  // "Khủng Long Cắn" (croc.html): the crocodile, its teeth, whose turn it is and who is still in. Small, in the bottom
   // left corner, so the streamer is not covered.
-  croc: { name: "Cá Sấu Cắn", x: 20, y: 1300, w: 450, h: 600 }
+  croc: { name: "Khủng Long Cắn", x: 20, y: 1300, w: 450, h: 600 }
 };
 const DEFAULT_LAYOUT = Object.entries(LAYERS).map(([id, box]) => ({ id, ratio: true, ...box, visible: true, locked: false }));
 let layout = structuredClone(DEFAULT_LAYOUT);
@@ -543,7 +553,8 @@ function cleanLayout(input) {
     seen.add(item.id);
     out.push({
       id: item.id,
-      name: String(item.name ?? base.name).trim().slice(0, 40) || base.name,
+      // A layout saved before the game was renamed keeps its place but takes the new name.
+      name: (item.name === "Cá Sấu Cắn" ? base.name : String(item.name ?? base.name).trim().slice(0, 40)) || base.name,
       x: num(item.x, base.x, -STAGE.w, 2 * STAGE.w),
       y: num(item.y, base.y, -STAGE.h, 2 * STAGE.h),
       w: num(item.w, base.w, 20, 3 * STAGE.w),
@@ -687,7 +698,7 @@ if (trace) {
     if (!file) return res.status(404).json({ error: "Chưa soi ai" });
     res.download(file, err => { if (err && !res.headersSent) res.status(404).json({ error: "Chưa có file" }); });
   });
-  // The crocodile's dangerous tooth, for the tests of "Cá Sấu Cắn": like the trace, only when run from the
+  // The crocodile's dangerous tooth, for the tests of "Khủng Long Cắn": like the trace, only when run from the
   // source, so the packaged app never gives it away.
   app.get("/api/croc/test-danger", (_req, res) => res.json({ tooth: crocGame.secretDanger() }));
 }
@@ -710,7 +721,7 @@ const tiktok = createTikTokAdapter({
     considerWelcome(user, source);
     if (source === "like" || source === "chat") jarGame.onCheer(user, source);
     xmas.onUser(user, source, extra);
-    // A comment may be a command for "Cá Sấu Cắn" (!choi, !1 to !6, !help).
+    // A comment may be a command for "Khủng Long Cắn" (!choi, !1 to !6, !help).
     if (source === "chat" && extra) crocGame.onComment(user, extra.text, extra.msgId);
   },
   onStatus: status => {

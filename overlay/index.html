@@ -219,19 +219,19 @@
         <p class="hint">Nút thử không đổi tổng xu và top người tặng.</p>
         </div>
       </div>
-      <!-- "Cá Sấu Cắn" (server/src/croc-game.js, croc.html): opened here, played by comment on TikTok. -->
+      <!-- "Khủng Long Cắn" (server/src/croc-game.js, croc.html): opened here, played by comment on TikTok. -->
       <div class="card">
         <!-- The switch turns the game on or off at once (kept in data/croc-game.json); the rest only shows while it is on. -->
         <div class="game-head">
-          <h2>🐊 Cá Sấu Cắn <small>chơi bằng bình luận</small></h2>
-          <label class="game-on"><span id="crocOnLabel">Tắt</span><input type="checkbox" role="switch" class="switch" id="crocOn" aria-label="Bật Cá Sấu Cắn"></label>
+          <h2>🦖 Khủng Long Cắn <small>chơi bằng bình luận</small></h2>
+          <label class="game-on"><span id="crocOnLabel">Tắt</span><input type="checkbox" role="switch" class="switch" id="crocOn" aria-label="Bật Khủng Long Cắn"></label>
         </div>
         <div class="game-body" id="crocBody" hidden>
-        <p class="hint">Chọn chế độ rồi bấm mở đăng ký, người xem gõ <b>!choi</b> để vào. Tới lượt thì gõ <b>!1</b> đến <b>!6</b> chọn răng; mỗi hàm có 1 răng bị gài, chọn trúng là bị cắn.<br>🐊 <b>Sinh tồn</b>: ai gõ !choi trước vào trước (tối đa 5), đủ người thì Ennie bấm bắt đầu (cần ít nhất 2); bị cắn thì loại, hết 15 giây thì mất lượt, người còn lại cuối cùng thắng.<br>⚔️ <b>Đấu 1-1</b>: ai gõ !choi vào danh sách, Ennie chọn 2 người rồi tự bấm bắt đầu (không đếm giờ đăng ký); thay phiên trên cùng một hàm, ai bị cắn thì thua; hết 15 giây cá sấu chọn giùm.<br>🐶 <b>Thách đấu Ennie</b>: ai gõ !choi vào danh sách, Ennie chọn 1 người rồi tự bấm bắt đầu; Ennie nói số, bấm nút răng bên dưới cho Ennie. Ennie bị cắn thì làm kèo (bốc từ danh sách kèo của Trò chơi trên hũ). <b>!help</b> hiện cách chơi trên màn hình.</p>
+        <p class="hint">Chọn chế độ rồi bấm mở đăng ký, người xem gõ <b>!choi</b> để vào. Tới lượt thì gõ <b>!1</b> đến <b>!6</b> chọn răng; mỗi hàm có 1 răng bị gài, chọn trúng là bị cắn.<br>🦖 <b>Sinh tồn</b>: ai gõ !choi trước vào trước (tối đa 5), đủ người thì Ennie bấm bắt đầu (cần ít nhất 2); bị cắn thì loại, hết 15 giây thì mất lượt, người còn lại cuối cùng thắng.<br>⚔️ <b>Đấu 1-1</b>: ai gõ !choi vào danh sách, Ennie chọn 2 người rồi tự bấm bắt đầu (không đếm giờ đăng ký); thay phiên trên cùng một hàm, ai bị cắn thì thua; hết 15 giây khủng long chọn giùm.<br>🐶 <b>Thách đấu Ennie</b>: ai gõ !choi vào danh sách, Ennie chọn 1 người rồi tự bấm bắt đầu; Ennie nói số, bấm nút răng bên dưới cho Ennie. Ennie bị cắn thì làm kèo (bốc từ danh sách kèo của Trò chơi trên hũ). <b>!help</b> hiện cách chơi trên màn hình.</p>
         <div class="game-round-row">
           <!-- The mode of the next game (server/src/croc-game.js MODES). -->
-          <label>Chế độ<select id="crocMode" aria-label="Chế độ Cá Sấu Cắn">
-            <option value="survival">🐊 Sinh tồn (2–5 người)</option>
+          <label>Chế độ<select id="crocMode" aria-label="Chế độ Khủng Long Cắn">
+            <option value="survival">🦖 Sinh tồn (2–5 người)</option>
             <option value="duel">⚔️ Đấu 1-1 (2 người)</option>
             <option value="idol">🐶 Thách đấu Ennie (1 người)</option>
           </select></label>
@@ -254,7 +254,7 @@
           <label>Tên người bình luận<input id="crocName" value="Bé Na"></label>
           <label>Bình luận<input id="crocText" value="!choi"></label>
         </div>
-        <div class="presets" id="crocTests" aria-label="Thử Cá Sấu Cắn">
+        <div class="presets" id="crocTests" aria-label="Thử Khủng Long Cắn">
           <span>Thử:</span>
           <button type="button" class="chip" id="crocSend">💬 Gửi bình luận</button>
           <button type="button" class="chip" id="crocFive">👥 5 người !choi</button>

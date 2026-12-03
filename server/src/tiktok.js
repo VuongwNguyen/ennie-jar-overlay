@@ -89,7 +89,7 @@ export function mapTikTokUser(user) {
 // What a chat message says, or how many likes a like message adds and the live's total (for the Christmas jar,
 // server/src/xmas.js). Newer TikTok messages (all those recorded on real lives) name these content, count and
 // total; older ones comment, likeCount and totalLikeCount. A chat message also carries TikTok's id for it (msgId,
-// "" when it has none), for "Cá Sấu Cắn" (croc-game.js) to read a message sent twice only once.
+// "" when it has none), for "Khủng Long Cắn" (croc-game.js) to read a message sent twice only once.
 export function mapTikTokSaid(data, source) {
   if (source === "chat") return { text: String(data?.content ?? data?.comment ?? ""), msgId: String(data?.common?.msgId ?? data?.msgId ?? "") };
   if (source === "like") return { count: Number(data?.count ?? data?.likeCount) || 1, total: Number(data?.total ?? data?.totalLikeCount) || 0 };

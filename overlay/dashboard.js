@@ -958,7 +958,7 @@ socket.on("tiktok-status", status => {
   if (status.state === "disconnected") wasConnected = false;
 });
 
-// ---------- "Cá Sấu Cắn" (server/src/croc-game.js) ----------
+// ---------- "Khủng Long Cắn" (server/src/croc-game.js) ----------
 // Opening and stopping a game, what it is doing, and pretend comments to try it without a live.
 let crocGame = null, crocOffset = 0;
 const crocName = id => crocGame?.players.find(player => player.id === id)?.nickname ?? "";
@@ -1003,7 +1003,7 @@ function showCroc() {
   // Folding: only while waiting (the guide, or joining); it unfolds by itself when the game begins.
   const waiting = game.phase === "idle" || game.phase === "joining";
   $("crocFold").hidden = !waiting;
-  $("crocFold").textContent = game.folded ? "⇥ Hiện lại cá sấu" : "⇤ Thu gọn overlay";
+  $("crocFold").textContent = game.folded ? "⇥ Hiện lại khủng long" : "⇤ Thu gọn overlay";
   $("crocFold").setAttribute("aria-pressed", game.folded ? "true" : "false");
 }
 $("crocFold").addEventListener("click", () => post("/api/croc/fold", { folded: !crocGame?.folded }));

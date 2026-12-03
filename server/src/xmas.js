@@ -38,7 +38,7 @@ export function createXmas({ app, io, catalog, settings = () => ({}) }) {
   let likes = 0, likeTotal = 0, likeTimer = null;
   let round = null, lastRound = 0, roundTimer = null;
   const publicUser = user => ({ id: user.id, nickname: user.nickname, avatar: user.avatar || "" });
-  // Paused while "Cá Sấu Cắn" is on (index.js): no rounds, no countdown, comments and likes not passed on, and
+  // Paused while a game (the jar game or "Khủng Long Cắn") is on (index.js): no rounds, no countdown, comments and likes not passed on, and
   // the pages hold their own Christmas moments ("xmas-paused"). The welcome and the team heart go on as usual.
   let paused = false;
 
@@ -128,6 +128,8 @@ export function createXmas({ app, io, catalog, settings = () => ({}) }) {
   // Paused or going again. Paused: a present that is out goes at once (nobody wins it) and the countdown stops;
   // going again, the countdown starts from its full time if a Christmas page is open.
   function setPaused(value) {
+    // Told again what it already is (both games report every switch): nothing changes, the countdown runs on.
+    if ((value === true) === paused) return;
     paused = value === true;
     if (paused) {
       clearTimeout(nextTimer);

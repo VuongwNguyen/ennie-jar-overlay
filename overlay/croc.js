@@ -1,4 +1,4 @@
-// "Cá Sấu Cắn" on screen (croc.html). The server (server/src/croc-game.js) sends the game as it changes, with
+// "Khủng Long Cắn" on screen (croc.html). The server (server/src/croc-game.js) sends the game as it changes, with
 // what just happened (event); this page draws it and plays the moment: a tooth going down, the crocodile winking
 // at a safe one or snapping shut on the dangerous one, the clock, who is in and who was bitten, and the winner.
 // It never knows which tooth is dangerous until someone presses it.
@@ -18,7 +18,7 @@
   function avatar(person, box = document.createElement("span")) {
     box.className = person?.idol ? "avatar idol" : "avatar";
     box.replaceChildren();
-    const letter = () => { box.replaceChildren(); box.textContent = [...String(person?.nickname ?? "")][0]?.toUpperCase() || "🐊"; };
+    const letter = () => { box.replaceChildren(); box.textContent = [...String(person?.nickname ?? "")][0]?.toUpperCase() || "🦖"; };
     if (/^(https?:\/\/|\/)/i.test(person?.avatar ?? "")) {
       const img = new Image();
       img.referrerPolicy = "no-referrer";
@@ -155,7 +155,7 @@
         card.className = "player empty";
         // Face to face, the places Ennie has still to fill; in survival, the places still free.
         card.className = versus() ? "player empty waiting" : "player empty";
-        card.innerHTML = versus() ? "<span>🤔</span><small>Ennie đang chọn…</small>" : "<span>🐊</span><small>Còn trống</small>";
+        card.innerHTML = versus() ? "<span>🤔</span><small>Ennie đang chọn…</small>" : "<span>🦖</span><small>Còn trống</small>";
         cards.push(card);
       }
     }
@@ -208,20 +208,20 @@
     guide: [
       "Khi Ennie mở ván, gõ <code>!choi</code> để tham gia.",
       "Tới lượt mình thì gõ <code>!1</code> đến <code>!6</code> để chọn 1 chiếc răng chưa ai chọn.",
-      "Mỗi hàm có 1 răng bị gài: chọn trúng là bị cá sấu cắn! 😱",
-      "3 chế độ: 🐊 Sinh tồn (tối đa 5 người) · ⚔️ Đấu 1-1 · 🐶 Thách đấu Ennie (Ennie thua thì trả kèo)."
+      "Mỗi hàm có 1 răng bị gài: chọn trúng là bị khủng long cắn! 😱",
+      "3 chế độ: 🦖 Sinh tồn (tối đa 5 người) · ⚔️ Đấu 1-1 · 🐶 Thách đấu Ennie (Ennie thua thì trả kèo)."
     ],
     survival: [
       "Gõ <code>!choi</code> để giành 1 trong 5 suất.",
       "Tới lượt mình thì gõ <code>!1</code> đến <code>!6</code> để nhổ 1 chiếc răng chưa ai chọn.",
-      "Mỗi vòng có 1 răng bị gài: chọn trúng là cá sấu cắn, bị loại! 😱",
+      "Mỗi vòng có 1 răng bị gài: chọn trúng là khủng long cắn, bị loại! 😱",
       "Không chọn trong 15 giây thì mất lượt. Người sống sót cuối cùng thắng! 🏆"
     ],
     duel: [
       "Gõ <code>!choi</code> để đăng ký, Ennie chọn 2 người vào đấu.",
       "Hai bên thay phiên gõ <code>!1</code> đến <code>!6</code> trên cùng một hàm răng.",
       "Ai chọn trúng răng bị gài là bị cắn, thua! 😱",
-      "Không chọn trong 15 giây thì cá sấu chọn giùm một răng bất kỳ."
+      "Không chọn trong 15 giây thì khủng long chọn giùm một răng bất kỳ."
     ],
     idol: [
       "Gõ <code>!choi</code> để xin thách đấu, Ennie chọn 1 người.",
@@ -247,7 +247,7 @@
     const result = game.phase === "pause" && game.last?.playerId === game.current ? game.last : null;
     $("turn").classList.toggle("result", !!result);
     $("turn").classList.toggle("noclock", !!player?.idol);
-    const auto = result?.auto ? " (cá sấu chọn giùm)" : "";
+    const auto = result?.auto ? " (khủng long chọn giùm)" : "";
     $("turnLabel").textContent = result ? "Vừa chọn" : "Đến lượt";
     $("turnHint").textContent = !result ? (player?.idol ? "Ennie đang chọn răng… 🤔" : "Gõ !1 đến !6 để chọn răng")
       : result.result === "bitten" ? `Răng ${result.tooth} · bị cắn 😱${auto}`
@@ -259,7 +259,7 @@
     const folded = game.on !== false && !!game.folded && (game.phase === "idle" || game.phase === "joining");
     root.classList.toggle("folded", folded);
     if (game.phase === "idle") {
-      $("miniTitle").textContent = "Cá Sấu Cắn";
+      $("miniTitle").textContent = "Khủng Long Cắn";
       $("miniLine").textContent = "Chờ Ennie mở ván nha!";
       return;
     }
@@ -358,9 +358,9 @@
         add("div", "trophy", "😎");
         end.append(avatar(winner));
         add("h1", "", "Ennie thắng!");
-        add("p", "", `${loser?.nickname ?? "Người thách đấu"} bị cá sấu cắn rồi 😜`);
+        add("p", "", `${loser?.nickname ?? "Người thách đấu"} bị khủng long cắn rồi 😜`);
       } else {
-        add("div", "trophy", "😱🐊");
+        add("div", "trophy", "😱🦖");
         end.append(avatar(winner));
         add("h1", "", "Ennie bị cắn!");
         add("div", "name", `${winner.nickname} thắng Ennie`);
@@ -375,7 +375,7 @@
       end.append(avatar(winner));
       add("h1", "", "Thắng đấu 1-1!");
       add("div", "name", winner.nickname);
-      add("p", "", `${loser?.nickname ?? "Đối thủ"} bị cá sấu cắn 🐊`);
+      add("p", "", `${loser?.nickname ?? "Đối thủ"} bị khủng long cắn 🦖`);
       confetti();
       return;
     }
@@ -384,7 +384,7 @@
       end.append(avatar(winner));
       add("h1", "", "Người sống sót!");
       add("div", "name", winner?.nickname ?? "");
-      add("p", "", `Thoát khỏi hàm cá sấu qua ${fmt(game.round)} vòng 🐊`);
+      add("p", "", `Thoát khỏi hàm khủng long qua ${fmt(game.round)} vòng 🦖`);
       for (let i = 0; i < 40; i++) {
         const piece = document.createElement("span");
         piece.className = "confetti";
@@ -397,14 +397,14 @@
         end.append(piece);
       }
     } else if (!game.round) {
-      add("div", "trophy", "🐊💤");
+      add("div", "trophy", "🦖💤");
       add("h1", "", game.mode === "idol" ? "Chưa ai thách đấu" : "Chưa đủ người chơi");
       add("p", "", game.mode === "idol" ? "Chưa có ai gõ !choi để thách đấu Ennie. Ennie mở ván khác nha!"
         : `Cần ${game.mode === "duel" ? "2" : `ít nhất ${game.config?.minPlayers ?? 2}`} người gõ !choi. Ennie mở ván khác nha!`);
     } else {
       add("div", "trophy", "😱");
       add("h1", "", "Không ai sống sót!");
-      add("p", "", "Cá sấu thắng ván này rồi 🐊");
+      add("p", "", "Khủng long thắng ván này rồi 🦖");
     }
   }
 
@@ -426,7 +426,7 @@
       case "turn": sound("turn"); break;
       case "safe":
         sound("press");
-        setTimeout(() => { sound("safe"); replay(eyes, "wink"); banner("safe", "An toàn! 😮‍💨", event.auto ? `Cá sấu chọn giùm ${who}` : `${who} thoát nạn`); }, 280);
+        setTimeout(() => { sound("safe"); replay(eyes, "wink"); banner("safe", "An toàn! 😮‍💨", event.auto ? `Khủng long chọn giùm ${who}` : `${who} thoát nạn`); }, 280);
         break;
       case "bitten":
         sound("press");
@@ -436,7 +436,7 @@
           eyes.classList.add("angry");
           replay(panel, "shake");
           sound("bite");
-          banner("bitten", "CẮN!! 🐊", versus() ? `${who} thua rồi!` : `${who} bị loại`, 3000);
+          banner("bitten", "CẮN!! 🦖", versus() ? `${who} thua rồi!` : `${who} bị loại`, 3000);
         }, 300);
         setTimeout(() => { upper.classList.remove("bite"); eyes.classList.remove("angry"); }, 1700);
         break;

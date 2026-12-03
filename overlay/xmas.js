@@ -1457,7 +1457,7 @@
   }
 
   // ---------- When a gift lands ----------
-  // Paused while "Cá Sấu Cắn" is on (server/src/xmas.js): a gift only falls into the jar, with no sleigh, elves
+  // Paused while a game (the jar game or "Khủng Long Cắn") is on (server/src/xmas.js): a gift only falls into the jar, with no sleigh, elves
   // or bell.
   let xmasPaused = false;
   if (typeof socket !== "undefined") socket.on("xmas-paused", ({ paused } = {}) => { xmasPaused = paused === true; });

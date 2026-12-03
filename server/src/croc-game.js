@@ -1,4 +1,4 @@
-// "Cá Sấu Cắn", played by comment, in one of three modes the streamer picks when opening a game:
+// "Khủng Long Cắn", played by comment, in one of three modes the streamer picks when opening a game:
 // - survival: viewers comment "!choi" (or "!join") to take one of 5 places, first come first in; Ennie starts the
 //   game herself once there are at least 2 (no clock for joining). The players are shuffled, and each round one of the crocodile's 6 teeth is drawn as the
 //   dangerous one. In turn, each player still in comments "!1" to "!6" to press a tooth no one has pressed this

@@ -128,7 +128,8 @@ const sameName = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? 
 const TEAMS = ["raid", "guard"];
 
 // onTurnedOn: called when the game is switched on, for the other game to be switched off (only one at a time).
-export function createJarGame({ app, io, dataDir, getState, persist, catalog, onTurnedOn }) {
+// onSwitched: called after the game is switched on or off, whichever way (index.js pauses Christmas while a game is on).
+export function createJarGame({ app, io, dataDir, getState, persist, catalog, onTurnedOn, onSwitched }) {
   const file = path.join(dataDir, "jar-game.json");
   let settings = clean(DEFAULTS);
 
@@ -340,6 +341,7 @@ export function createJarGame({ app, io, dataDir, getState, persist, catalog, on
     await save();
     // Only one game at a time: turning this one on turns the other off (index.js).
     if (!wasOn && settings.on) await onTurnedOn?.();
+    if (wasOn !== settings.on) await onSwitched?.(settings.on);
     res.json(reply());
   });
   // Turned off from outside (another game turned on): as the switch does it.
@@ -351,6 +353,7 @@ export function createJarGame({ app, io, dataDir, getState, persist, catalog, on
     await returnAll();
     io.emit("jar-game-settings", publicSettings());
     await save();
+    await onSwitched?.(false);
   }
   // Everyone who has given in the round under way, or in the last one, on both sides (the control page's list).
   app.get("/api/jar-game/contributors", (_req, res) => {
@@ -371,6 +374,7 @@ export function createJarGame({ app, io, dataDir, getState, persist, catalog, on
       io.emit("jar-game-settings", publicSettings());
       await save();
       await onTurnedOn?.();
+      await onSwitched?.(true);
     }
     startRound();
     res.json(reply());
