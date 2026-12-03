@@ -40,6 +40,9 @@ export function createXmas({ app, io, catalog, settings = () => ({}) }) {
   let likes = 0, likeTotal = 0, likeTimer = null;
   let round = null, lastRound = 0, roundTimer = null;
   const publicUser = user => ({ id: user.id, nickname: user.nickname, avatar: user.avatar || "" });
+  // Paused while "Cá Sấu Cắn" is on (index.js): no rounds, no countdown, comments and likes not passed on, and
+  // the pages hold their own Christmas moments ("xmas-paused"). The welcome and the team heart go on as usual.
+  let paused = false;
 
   function onChat(user, text) {
     const words = String(text ?? "").slice(0, 200);
@@ -114,6 +117,7 @@ export function createXmas({ app, io, catalog, settings = () => ({}) }) {
     io.emit("xmas-next", next());
   }
   function fly() {
+    if (paused) return;
     io.emit("xmas-sleigh");
     setTimeout(openRound, DROP_MS);
     schedule(everyMs());
@@ -121,7 +125,22 @@ export function createXmas({ app, io, catalog, settings = () => ({}) }) {
   function watch(socket) {
     clearTimeout(forgetTimer);
     watching.add(socket.id);
-    if (!nextAt) schedule(FIRST_MS);
+    if (!nextAt && !paused) schedule(FIRST_MS);
+  }
+  // Paused or going again. Paused: a present that is out goes at once (nobody wins it) and the countdown stops;
+  // going again, the countdown starts from its full time if a Christmas page is open.
+  function setPaused(value) {
+    paused = value === true;
+    if (paused) {
+      clearTimeout(nextTimer);
+      nextAt = 0;
+      if (round) { clearTimeout(roundTimer); io.emit("xmas-catch", { state: "off", id: round.id }); round = null; }
+      if (testRound) { clearTimeout(testTimer); io.emit("xmas-catch", { state: "off", id: testRound.id }); testRound = null; }
+      io.emit("xmas-next", next());
+    } else if (watching.size) {
+      schedule(everyMs());
+    }
+    io.emit("xmas-paused", { paused });
   }
   function unwatch(socket) {
     if (!watching.delete(socket.id) || watching.size) return;
@@ -200,14 +219,17 @@ export function createXmas({ app, io, catalog, settings = () => ({}) }) {
 
   return {
     onUser(user, source, extra) {
+      if (paused) return;
       if (source === "chat") onChat(user, extra?.text);
       else if (source === "like") onLike(extra?.count, extra?.total);
     },
-    onGift,
+    onGift: event => { if (!paused) onGift(event); },
     goldenChanged,
+    setPaused,
     greet(socket) {
       socket.on("xmas-hello", () => watch(socket));
       socket.on("disconnect", () => unwatch(socket));
+      socket.emit("xmas-paused", { paused });
       socket.emit("xmas-next", next());
       if (round) socket.emit("xmas-catch", { state: "open", ...round });
     }

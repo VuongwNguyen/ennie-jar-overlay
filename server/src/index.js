@@ -13,6 +13,7 @@ import { createLevelWatch } from "./levelwatch.js";
 import { vietnameseGiftName } from "./gift-names.js";
 import { createJarGame } from "./jar-game.js";
 import { createXmas } from "./xmas.js";
+import { createCrocGame } from "./croc-game.js";
 import { createGiftCatalog } from "./gift-catalog.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -110,9 +111,22 @@ function normalizeGift(input = {}) {
 const giftLog = createGiftLog(dataDir);
 // What each gift costs and looks like (gift-catalog.js), for choosing the jar game's gifts by price.
 const giftCatalog = createGiftCatalog(dataDir);
-const jarGame = createJarGame({ app, io, dataDir, getState: () => state, persist, catalog: giftCatalog });
+// Only one game at a time: switching the jar game on switches "Cá Sấu Cắn" off, and the other way round.
+const jarGame = createJarGame({ app, io, dataDir, getState: () => state, persist, catalog: giftCatalog, onTurnedOn: () => crocGame.turnOff() });
 // Comments, likes and Santa's golden present for the Christmas jar (xmas.js).
 const xmas = createXmas({ app, io, catalog: giftCatalog, settings: () => effects });
+// "Cá Sấu Cắn", the survival game played by comment (croc-game.js, croc.html).
+const crocGame = createCrocGame({
+  app, io, dataDir,
+  // The dares Ennie may owe when a viewer beats her (the jar game's list).
+  getDares: () => jarGame.settings().dares,
+  // Switched on: the jar game goes off and Christmas pauses (the welcome and the team heart go on); switched
+  // off: Christmas goes on again.
+  onSwitch: async on => {
+    if (on) await jarGame.turnOff();
+    xmas.setPaused(on);
+  }
+});
 const seenEvents = new Set();
 // source: "tiktok" for a real gift, "test" for one sent from the control page.
 async function handleGift(raw, source = "tiktok") {
@@ -509,7 +523,10 @@ const LAYERS = {
   catch: { name: "Hộp quà ông già Noel", x: 140, y: 186, w: 800, h: 140, style: "strip", countdown: true },
   // Where Santa's sleigh flies at Christmas (xmas.js, drawn by the jar's page): across this box, as big as it is
   // tall.
-  sleigh: { name: "Xe ông già Noel", x: 0, y: 470, w: 1080, h: 554, ratio: false }
+  sleigh: { name: "Xe ông già Noel", x: 0, y: 470, w: 1080, h: 554, ratio: false },
+  // "Cá Sấu Cắn" (croc.html): the crocodile, its teeth, whose turn it is and who is still in. Small, in the bottom
+  // left corner, so the streamer is not covered.
+  croc: { name: "Cá Sấu Cắn", x: 20, y: 1300, w: 450, h: 600 }
 };
 const DEFAULT_LAYOUT = Object.entries(LAYERS).map(([id, box]) => ({ id, ratio: true, ...box, visible: true, locked: false }));
 let layout = structuredClone(DEFAULT_LAYOUT);
@@ -670,6 +687,9 @@ if (trace) {
     if (!file) return res.status(404).json({ error: "Chưa soi ai" });
     res.download(file, err => { if (err && !res.headersSent) res.status(404).json({ error: "Chưa có file" }); });
   });
+  // The crocodile's dangerous tooth, for the tests of "Cá Sấu Cắn": like the trace, only when run from the
+  // source, so the packaged app never gives it away.
+  app.get("/api/croc/test-danger", (_req, res) => res.json({ tooth: crocGame.secretDanger() }));
 }
 
 const tiktok = createTikTokAdapter({
@@ -690,6 +710,8 @@ const tiktok = createTikTokAdapter({
     considerWelcome(user, source);
     if (source === "like" || source === "chat") jarGame.onCheer(user, source);
     xmas.onUser(user, source, extra);
+    // A comment may be a command for "Cá Sấu Cắn" (!choi, !1 to !6, !help).
+    if (source === "chat" && extra) crocGame.onComment(user, extra.text, extra.msgId);
   },
   onStatus: status => {
     // A new connection (Kết nối, or reconnecting on its own) starts with an empty list of people.
@@ -748,6 +770,7 @@ io.on("connection", socket => {
   socket.emit("effects", effects);
   jarGame.greet(socket);
   xmas.greet(socket);
+  crocGame.greet(socket);
   // The overlay reports welcome frames as they appear, or when its queue was full and let one go.
   socket.on("welcome-shown", key => welcomeShown(cleanId(key)));
   socket.on("welcome-dropped", key => welcomeDropped(cleanId(key)));
@@ -766,6 +789,7 @@ await loadLevels();
 await trace?.load();
 await giftCatalog.load();
 await jarGame.load();
+await crocGame.load();
 httpServer.listen(PORT, HOST, () => {
   console.log(`Jar Overlay running: http://${HOST}:${PORT}`);
   console.log(`Dashboard: http://${HOST}:${PORT}/`);

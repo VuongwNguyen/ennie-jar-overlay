@@ -127,7 +127,8 @@ const clean = input => {
 const sameName = (a, b) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
 const TEAMS = ["raid", "guard"];
 
-export function createJarGame({ app, io, dataDir, getState, persist, catalog }) {
+// onTurnedOn: called when the game is switched on, for the other game to be switched off (only one at a time).
+export function createJarGame({ app, io, dataDir, getState, persist, catalog, onTurnedOn }) {
   const file = path.join(dataDir, "jar-game.json");
   let settings = clean(DEFAULTS);
 
@@ -337,8 +338,20 @@ export function createJarGame({ app, io, dataDir, getState, persist, catalog }) 
     io.emit("jar-game-settings", publicSettings());
     if (round) sendRound(); // the gift names on the panel may have changed
     await save();
+    // Only one game at a time: turning this one on turns the other off (index.js).
+    if (!wasOn && settings.on) await onTurnedOn?.();
     res.json(reply());
   });
+  // Turned off from outside (another game turned on): as the switch does it.
+  async function turnOff() {
+    if (!settings.on) return;
+    settings.on = false;
+    stopRound();
+    lastResult = null;
+    await returnAll();
+    io.emit("jar-game-settings", publicSettings());
+    await save();
+  }
   // Everyone who has given in the round under way, or in the last one, on both sides (the control page's list).
   app.get("/api/jar-game/contributors", (_req, res) => {
     if (round) {
@@ -357,6 +370,7 @@ export function createJarGame({ app, io, dataDir, getState, persist, catalog }) 
       settings.on = true;
       io.emit("jar-game-settings", publicSettings());
       await save();
+      await onTurnedOn?.();
     }
     startRound();
     res.json(reply());
@@ -390,5 +404,5 @@ export function createJarGame({ app, io, dataDir, getState, persist, catalog }) 
     socket.emit("jar-game-round", publicRound());
   }
 
-  return { load, onGift, onCheer, greet, settings: () => settings };
+  return { load, onGift, onCheer, greet, turnOff, settings: () => settings };
 }

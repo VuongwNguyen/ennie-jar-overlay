@@ -211,6 +211,50 @@
         <p class="hint">Nút thử không đổi tổng xu và top người tặng.</p>
         </div>
       </div>
+      <!-- "Cá Sấu Cắn" (server/src/croc-game.js, croc.html): opened here, played by comment on TikTok. -->
+      <div class="card">
+        <!-- The switch turns the game on or off at once (kept in data/croc-game.json); the rest only shows while it is on. -->
+        <div class="game-head">
+          <h2>🐊 Cá Sấu Cắn <small>chơi bằng bình luận</small></h2>
+          <label class="game-on"><span id="crocOnLabel">Tắt</span><input type="checkbox" role="switch" class="switch" id="crocOn" aria-label="Bật Cá Sấu Cắn"></label>
+        </div>
+        <div class="game-body" id="crocBody" hidden>
+        <p class="hint">Chọn chế độ rồi bấm mở đăng ký, người xem gõ <b>!choi</b> để vào. Tới lượt thì gõ <b>!1</b> đến <b>!6</b> chọn răng; mỗi hàm có 1 răng bị gài, chọn trúng là bị cắn.<br>🐊 <b>Sinh tồn</b>: ai gõ !choi trước vào trước (tối đa 5), đủ người thì Ennie bấm bắt đầu (cần ít nhất 2); bị cắn thì loại, hết 15 giây thì mất lượt, người còn lại cuối cùng thắng.<br>⚔️ <b>Đấu 1-1</b>: ai gõ !choi vào danh sách, Ennie chọn 2 người rồi tự bấm bắt đầu (không đếm giờ đăng ký); thay phiên trên cùng một hàm, ai bị cắn thì thua; hết 15 giây cá sấu chọn giùm.<br>🐶 <b>Thách đấu Ennie</b>: ai gõ !choi vào danh sách, Ennie chọn 1 người rồi tự bấm bắt đầu; Ennie nói số, bấm nút răng bên dưới cho Ennie. Ennie bị cắn thì làm kèo (bốc từ danh sách kèo của Trò chơi trên hũ). <b>!help</b> hiện cách chơi trên màn hình.</p>
+        <div class="game-round-row">
+          <!-- The mode of the next game (server/src/croc-game.js MODES). -->
+          <label>Chế độ<select id="crocMode" aria-label="Chế độ Cá Sấu Cắn">
+            <option value="survival">🐊 Sinh tồn (2–5 người)</option>
+            <option value="duel">⚔️ Đấu 1-1 (2 người)</option>
+            <option value="idol">🐶 Thách đấu Ennie (1 người)</option>
+          </select></label>
+          <button type="button" id="crocStart">▶ Mở đăng ký</button>
+          <button type="button" class="secondary" id="crocStop">■ Dừng ván</button>
+          <!-- While waiting for players: the crocodile folded to the left edge of the overlay, or back. -->
+          <button type="button" class="secondary" id="crocFold" aria-pressed="false">⇤ Thu gọn overlay</button>
+        </div>
+        <p class="round-status" id="crocStatus" role="status">Chưa có ván nào.</p>
+        <!-- Face to face, while joining: who wants to play, to pick from, and Ennie's start. -->
+        <div class="croc-pick" id="crocPick" hidden>
+          <div class="presets" id="crocQueue" aria-label="Người đăng ký"><span id="crocQueueLabel">Bấm để chọn người:</span></div>
+          <div class="game-round-row">
+            <button type="button" class="secondary" id="crocRandom">🎲 Chọn ngẫu nhiên</button>
+            <button type="button" id="crocBegin">▶ Bắt đầu đấu</button>
+          </div>
+        </div>
+        <!-- A pretend comment, read like one from TikTok (the mock adapter), to try the game without a live. -->
+        <div class="grid">
+          <label>Tên người bình luận<input id="crocName" value="Bé Na"></label>
+          <label>Bình luận<input id="crocText" value="!choi"></label>
+        </div>
+        <div class="presets" id="crocTests" aria-label="Thử Cá Sấu Cắn">
+          <span>Thử:</span>
+          <button type="button" class="chip" id="crocSend">💬 Gửi bình luận</button>
+          <button type="button" class="chip" id="crocFive">👥 5 người !choi</button>
+          <button type="button" class="chip" id="crocHelp">❓ !help</button>
+        </div>
+        <div class="presets" id="crocTeeth" aria-label="Người đang tới lượt chọn răng"><span id="crocTeethLabel">Người đang tới lượt chọn:</span></div>
+        </div>
+      </div>
     </section>
 
     <!-- Settings: for now, testing without a live (gifts, a viewer joining, a level up, the heart clip, the welcome frame). -->

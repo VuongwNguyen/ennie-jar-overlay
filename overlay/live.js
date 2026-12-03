@@ -34,7 +34,7 @@
       if (id === "welcome") query.set("test", "hold");
       if (id === "heart" || id === "levelup") query.set("hold", "");
     }
-    const page = { jar: "/overlay.html", welcome: "/welcome.html", heart: "/heart.html", levelup: "/levelup.html", pk: "/pk.html", catch: "/catch.html", surprise: "/surprise.html" }[id];
+    const page = { jar: "/overlay.html", welcome: "/welcome.html", heart: "/heart.html", levelup: "/levelup.html", pk: "/pk.html", catch: "/catch.html", surprise: "/surprise.html", croc: "/croc.html" }[id];
     const search = query.toString().replace(/=(&|$)/g, "$1");
     return page && (search ? `${page}?${search}` : page);
   }

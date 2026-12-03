@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cá Sấu Cắn</title>
+  <!-- "Cá Sấu Cắn" (croc.js), a part of its own on live.html: the crocodile and its six teeth, whose turn it is,
+       who is still in, and the screens for joining, the rounds and the winner. The server (croc-game.js) decides
+       everything; this page only shows it. croc.html?preview shows a made-up game, to place it on the layout page. -->
+  <style>
+    @font-face { font-family: "Pacifico"; src: url("/vendor/pacifico.woff2") format("woff2"); font-display: swap; }
+    :root {
+      --green: #5fb85f; --green-deep: #2f7d3a; --green-soft: #c8ecb4; --mint: #f1fbe9;
+      --pink: #ff6fb1; --red: #e2245a; --gold: #ffd86f; --ink: #24402a;
+    }
+    html, body { margin: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
+    body { font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); }
+    /* Drawn at 720 x 960 and scaled to fit the part's box (croc.js sets --fit). */
+    .croc { position: absolute; left: 50%; top: 50%; width: 720px; height: 960px; transform: translate(-50%, -50%) scale(var(--fit, 1));
+      opacity: 0; transition: opacity .4s; }
+    .croc.on { opacity: 1; }
+    /* No background of its own: only the crocodile and the cards show, so the stream is seen through the rest. */
+    .panel { position: absolute; inset: 0; }
+    .panel.shake { animation: shake .5s ease-in-out; }
+    @keyframes shake { 15% { transform: translate(-12px, 6px) rotate(-1deg); } 30% { transform: translate(10px, -6px) rotate(1deg); } 45% { transform: translate(-8px, 4px); }
+      60% { transform: translate(6px, -3px); } 75% { transform: translate(-3px, 2px); } }
+
+    /* The title and the round. */
+    .top { position: absolute; left: 24px; right: 24px; top: 20px; height: 64px; display: flex; align-items: center; justify-content: space-between; }
+    .title { padding: 0 22px 6px; border-radius: 999px; background: #fff; border: 4px solid var(--green); box-shadow: 0 4px 12px #1d3a2240;
+      font-family: "Pacifico", cursive; font-size: 34px; color: var(--green-deep); }
+    .round { padding: 6px 18px; border-radius: 999px; background: var(--green-deep); color: #fff; font-size: 24px; font-weight: 900; border: 3px solid #fff; box-shadow: 0 3px 8px #1d3a2233; }
+    .round:empty { display: none; }
+
+    /* The crocodile. */
+    .stage { position: absolute; left: 0; right: 0; top: 86px; height: 470px; }
+    /* A shadow under the crocodile, so it stands out on the stream behind it. */
+    .stage svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 8px 12px #0005); }
+    .upper { transition: transform .6s cubic-bezier(.3, 1.4, .5, 1); }
+    .upper.idle { animation: bob 2.6s ease-in-out infinite; }
+    @keyframes bob { 50% { transform: translateY(-6px); } }
+    .upper.bite { transition: transform .11s cubic-bezier(.6, 0, 1, .6); transform: translateY(96px); animation: none; }
+    .eye-lid { transform-box: fill-box; transform-origin: 50% 50%; transform: scaleY(0); }
+    .eyes.blink .eye-lid { animation: blink .22s ease-in-out; }
+    .eyes.wink .eye-lid.right { animation: blink .5s ease-in-out; }
+    @keyframes blink { 50% { transform: scaleY(1); } }
+    .eyes.angry .brow { opacity: 1; }
+    .brow { opacity: 0; transition: opacity .2s; }
+    .tooth { cursor: default; transition: transform .18s; transform-box: fill-box; transform-origin: 50% 100%; }
+    .tooth .shape { fill: #fffdf6; stroke: #d9d2bd; stroke-width: 3; transition: fill .3s; }
+    .tooth.pressed { transform: translateY(16px) scaleY(.78); }
+    .tooth.pressed .shape { fill: #e6e2d6; }
+    .tooth.safe .shape { fill: #d8f5c8; stroke: #7cc46a; }
+    .tooth.bitten .shape { fill: #ff8d8d; stroke: var(--red); }
+    .tooth.hot { animation: hot .8s ease-in-out infinite; }
+    @keyframes hot { 50% { transform: translateY(-6px); } }
+    .num { font-size: 26px; font-weight: 900; fill: #fff; paint-order: stroke; stroke: var(--green-deep); stroke-width: 5px; text-anchor: middle; dominant-baseline: central; }
+    .num-dot { fill: var(--green-deep); stroke: #fff; stroke-width: 3; }
+    .tooth-mark { font-size: 30px; text-anchor: middle; dominant-baseline: central; opacity: 0; transition: opacity .3s; }
+    .tooth.safe .tooth-mark.ok, .tooth.bitten .tooth-mark.bad { opacity: 1; }
+
+    /* Face to face (a duel, or a viewer against Ennie): two cards with "VS" between them. */
+    .vs { align-self: center; flex: none; width: 74px; height: 74px; display: grid; place-items: center; border-radius: 50%; font-size: 30px; font-weight: 900; font-style: italic;
+      color: #7a3d00; background: radial-gradient(circle at 35% 30%, #fff6c9, #ffd86f 55%, #e8a92a); border: 4px solid #fff; box-shadow: 0 0 0 4px #ffd86f66, 0 6px 14px #1d3a2233; }
+    .croc.mode-duel .player, .croc.mode-idol .player { width: 210px; }
+    .croc.mode-duel .player .avatar, .croc.mode-idol .player .avatar { width: 92px; height: 92px; font-size: 40px; }
+    .croc.mode-duel .player b, .croc.mode-idol .player b { font-size: 22px; }
+    /* Ennie's own picture: her face, not the bone under it. */
+    .avatar.idol { background: #ffe6f2; }
+    .avatar.idol img { object-fit: cover; object-position: 50% 18%; transform: scale(1.35); transform-origin: 50% 20%; }
+    .player.idol { border-color: var(--pink); }
+    /* The dare Ennie owes if she is bitten, between the turn card and the players. */
+    .dare-line { position: absolute; left: 40px; right: 40px; top: 700px; z-index: 2; padding: 6px 16px; border-radius: 999px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      font-size: 20px; font-weight: 900; color: #fff; background: linear-gradient(90deg, #ff6fb1, #d63f87); border: 3px solid #fff; box-shadow: 0 4px 12px #1d3a2233; }
+    .dare-line:empty { display: none; }
+    .croc.mode-idol .players { top: 752px; height: 196px; }
+    .croc.mode-idol .player { padding-top: 10px; }
+
+    /* Whose turn it is, with the seconds left in a ring. */
+    .turn { position: absolute; left: 24px; right: 24px; top: 566px; height: 124px; display: flex; align-items: center; gap: 18px; padding: 0 20px; box-sizing: border-box;
+      border-radius: 28px; background: #fff; border: 4px solid var(--gold); box-shadow: 0 6px 16px #1d3a2226; opacity: 0; transform: translateY(14px); transition: opacity .3s, transform .4s cubic-bezier(.2, 1.4, .4, 1); }
+    .turn.on { opacity: 1; transform: none; }
+    .turn .who { flex: 1; min-width: 0; }
+    .turn .who small { display: block; font-size: 18px; font-weight: 800; color: #6b8a6f; }
+    .turn .who b { display: block; font-size: 34px; font-weight: 900; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .turn .who em { display: block; font-style: normal; font-size: 19px; font-weight: 800; color: var(--green-deep); }
+    .avatar { flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: var(--green-soft); color: var(--green-deep); font-weight: 900; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .turn .avatar { width: 84px; height: 84px; font-size: 38px; border: 4px solid var(--gold); }
+    .ring { position: relative; flex: none; width: 92px; height: 92px; display: grid; place-items: center; }
+    .ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+    .ring circle { fill: none; stroke-width: 9; }
+    .ring .track { stroke: #e8f3e2; }
+    .ring .left { stroke: var(--green); stroke-linecap: round; stroke-dasharray: 245; transition: stroke-dashoffset .25s linear, stroke .3s; }
+    .ring.hurry .left { stroke: var(--red); }
+    .ring b { position: relative; font-size: 34px; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .ring.hurry b { color: var(--red); }
+    /* What they chose, while the moment plays, and Ennie's turn: no clock. */
+    .turn.result .ring, .turn.noclock .ring { visibility: hidden; }
+
+    /* Who is in: one card each, the one whose turn it is lifted, the ones bitten faded. */
+    .players { position: absolute; left: 24px; right: 24px; top: 712px; height: 220px; display: flex; justify-content: center; gap: 12px; }
+    .player { position: relative; width: 122px; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 6px 10px; box-sizing: border-box;
+      border-radius: 24px; background: rgb(255 255 255 / .85); border: 3px solid #fff; box-shadow: 0 4px 12px #1d3a221f; transition: transform .35s cubic-bezier(.2, 1.4, .4, 1), opacity .5s, filter .5s; }
+    .player .avatar { width: 72px; height: 72px; font-size: 32px; border: 3px solid var(--green); }
+    .player b { max-width: 100%; font-size: 17px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .player small { font-size: 14px; font-weight: 800; color: #6b8a6f; }
+    .player.now { transform: translateY(-14px) scale(1.06); border-color: var(--gold); box-shadow: 0 0 0 4px #ffd86f88, 0 10px 20px #1d3a2233; }
+    .player.now .avatar { border-color: var(--gold); }
+    .player.done small { color: var(--green-deep); }
+    /* Bitten: the picture and name greyed, the skull left in colour. */
+    .player.out { background: rgb(255 255 255 / .55); }
+    .player.out .avatar, .player.out b, .player.out small { opacity: .55; filter: grayscale(1); }
+    .player.out::after { content: "💀"; position: absolute; top: 6px; right: 8px; font-size: 28px; }
+    .player.enter { animation: fly-in .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+    @keyframes fly-in { from { transform: translateY(80px) scale(.5); opacity: 0; } }
+    .player.empty { background: rgb(255 255 255 / .4); border-style: dashed; border-color: var(--green); box-shadow: none; justify-content: center; }
+    .player.empty span { font-size: 40px; opacity: .45; }
+
+    /* Joining: a card over the crocodile's lower half. */
+    .join { position: absolute; left: 24px; right: 24px; top: 520px; height: 180px; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+      border-radius: 28px; background: var(--green-deep); color: #fff; border: 4px solid #fff; box-shadow: 0 8px 20px #1d3a2240; text-align: center; }
+    .croc.joining .join { display: flex; animation: pop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+    .join h2 { margin: 0; font-size: 40px; font-weight: 900; }
+    .join h2 code { padding: 0 14px; border-radius: 14px; background: var(--gold); color: var(--green-deep); font-family: inherit; }
+    .join p { margin: 0; font-size: 22px; font-weight: 800; opacity: .9; }
+    .join p b { font-size: 30px; color: var(--gold); font-variant-numeric: tabular-nums; }
+    @keyframes pop { from { transform: scale(.7); opacity: 0; } }
+    /* Face to face: no clock, and the list of who wants to play in the card, which grows to hold it. */
+    .croc.mode-duel.joining .join, .croc.mode-idol.joining .join { top: 452px; height: auto; min-height: 180px; padding: 16px 18px; box-sizing: border-box; }
+    .queue { display: none; flex-wrap: wrap; justify-content: center; gap: 8px; max-height: 96px; overflow: hidden; margin-top: 4px; }
+    .croc.mode-duel .queue, .croc.mode-idol .queue { display: flex; }
+    .queue span { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px 3px 4px; border-radius: 999px; background: #ffffff22; border: 2px solid #ffffff55; font-size: 18px; font-weight: 800; max-width: 190px; }
+    .queue span i { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #ffffff33; font-style: normal; font-size: 15px; overflow: hidden; }
+    .queue span i img { width: 100%; height: 100%; object-fit: cover; }
+    .queue span em { font-style: normal; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .queue span.chosen { background: var(--gold); border-color: #fff; color: var(--green-deep); box-shadow: 0 0 12px #ffd86f; }
+    .queue span.new { animation: pop .4s cubic-bezier(.2, 1.4, .4, 1) both; }
+    .queue span.more { padding: 3px 12px; }
+    .player.empty.waiting span { font-size: 34px; }
+
+    /* What just happened, over the crocodile. */
+    .banner { position: absolute; left: 50%; top: 300px; z-index: 5; padding: 14px 34px; border-radius: 26px; white-space: nowrap; font-size: 44px; font-weight: 900; color: #fff;
+      border: 4px solid #fff; box-shadow: 0 10px 24px #1d3a2244; transform: translate(-50%, -50%); animation: banner 1.7s cubic-bezier(.2, 1.4, .4, 1) forwards; pointer-events: none; }
+    .banner small { display: block; font-size: 22px; font-weight: 800; text-align: center; opacity: .95; }
+    .banner.safe { background: linear-gradient(90deg, #4cae5a, #2f7d3a); }
+    .banner.bitten { background: linear-gradient(90deg, #ff4f7b, #c2185b); font-size: 60px; animation-duration: 3.2s; }
+    .banner.timeout { background: linear-gradient(90deg, #9aa5a0, #6d7772); }
+    .banner.round { background: linear-gradient(90deg, #f2b632, #e0952a); }
+    .banner.info { background: linear-gradient(90deg, #5aa0d8, #3a6fb0); font-size: 34px; }
+    @keyframes banner { 0% { transform: translate(-50%, -50%) scale(.3); opacity: 0; } 14% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+      22% { transform: translate(-50%, -50%) scale(1); } 82% { opacity: 1; } 100% { transform: translate(-50%, -80%); opacity: 0; } }
+
+    /* The end: the winner, or why there is none. */
+    /* A card of its own, now that the part has no background. */
+    .end { position: absolute; inset: 60px 20px; z-index: 8; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center;
+      border-radius: 36px; border: 4px solid #fff; box-shadow: 0 0 0 4px var(--green), 0 12px 30px #1d3a2240; overflow: hidden;
+      background: radial-gradient(circle at 50% 40%, rgb(255 250 220 / .97), rgb(214 240 200 / .97)); }
+    .croc.over .end { display: flex; animation: pop .6s cubic-bezier(.2, 1.4, .4, 1) both; }
+    .end .trophy { font-size: 90px; line-height: 1; animation: float 2s ease-in-out infinite; }
+    @keyframes float { 50% { transform: translateY(-10px) rotate(-4deg); } }
+    .end .avatar { width: 160px; height: 160px; font-size: 70px; border: 6px solid var(--gold); box-shadow: 0 0 0 6px #ffd86f66, 0 0 40px #ffd86f; }
+    .end h1 { margin: 0; font-family: "Pacifico", cursive; font-weight: 400; font-size: 52px; color: var(--green-deep); }
+    .end p { margin: 0; font-size: 26px; font-weight: 800; color: var(--ink); max-width: 600px; }
+    .end .name { font-size: 44px; font-weight: 900; color: #c2185b; }
+    .end .dare { padding: 12px 22px; border-radius: 20px; background: linear-gradient(90deg, #ff6fb1, #d63f87); color: #fff; font-size: 28px; font-weight: 900; border: 3px solid #fff; box-shadow: 0 6px 16px #c2185b44; }
+    .confetti { position: absolute; top: -20px; width: 12px; height: 18px; border-radius: 3px; animation: fall linear forwards; }
+    @keyframes fall { to { transform: translate(var(--sway), 1000px) rotate(var(--spin)); } }
+
+    /* !help: the rules for a few seconds. */
+    .help { position: absolute; left: 40px; right: 40px; top: 150px; z-index: 7; display: none; flex-direction: column; gap: 10px; padding: 26px 30px; border-radius: 28px;
+      background: #fff; border: 4px solid var(--green); box-shadow: 0 12px 30px #1d3a2240; font-size: 24px; font-weight: 700; line-height: 1.4; }
+    .help.on { display: flex; animation: pop .45s cubic-bezier(.2, 1.4, .4, 1) both; }
+    .help h2 { margin: 0 0 4px; font-family: "Pacifico", cursive; font-weight: 400; font-size: 36px; color: var(--green-deep); text-align: center; }
+    .help .rules { display: flex; flex-direction: column; gap: 8px; }
+    .help code { padding: 0 8px; border-radius: 8px; background: var(--green-soft); color: var(--green-deep); font-family: inherit; font-weight: 900; }
+    .help .wait { display: none; margin: 6px 0 0; padding: 8px 14px; border-radius: 16px; background: var(--green-deep); color: #fff; text-align: center; font-weight: 900; }
+    .help .wait code { background: var(--gold); }
+    /* Switched on, no game open yet: the crocodile on top and how to play under it, waiting for Ennie. */
+    .croc.guiding .help { display: flex; top: 540px; animation: pop .5s cubic-bezier(.2, 1.4, .4, 1) both; font-size: 22px; gap: 6px; padding: 20px 26px; }
+    .croc.guiding .help h2 { font-size: 32px; }
+    .croc.guiding .help .wait { display: block; animation: wait 1.6s ease-in-out infinite; }
+    @keyframes wait { 50% { transform: scale(1.03); } }
+    .croc.guiding .turn, .croc.guiding .players, .croc.guiding .round { display: none; }
+
+    /* Folded to the left while waiting (the control page's "Thu gọn"): the crocodile slides away and a small tab
+       stays at the edge, saying what to type and how many are in. */
+    .panel { transition: transform .55s cubic-bezier(.5, 0, .3, 1), opacity .45s; transform-origin: 0 50%; }
+    .croc.folded .panel { transform: translateX(-70%) scale(.35); opacity: 0; pointer-events: none; }
+    .mini { position: absolute; left: 0; top: 50%; display: flex; align-items: center; gap: 14px; max-width: 560px; padding: 12px 26px 12px 14px; box-sizing: border-box;
+      border-radius: 0 999px 999px 0; background: var(--green-deep); color: #fff; border: 4px solid #fff; border-left: 0; box-shadow: 0 8px 20px #1d3a2240;
+      transform: translate(-110%, -50%); transition: transform .5s cubic-bezier(.2, 1.3, .4, 1); }
+    .croc.folded .mini { transform: translate(0, -50%); transition-delay: .2s; }
+    .mini .face { flex: none; width: 76px; height: 76px; display: grid; place-items: center; border-radius: 50%; background: var(--green-soft); font-size: 48px; animation: bob 2.6s ease-in-out infinite; }
+    .mini b { display: block; font-size: 30px; font-weight: 900; white-space: nowrap; }
+    .mini b code { padding: 0 10px; border-radius: 10px; background: var(--gold); color: var(--green-deep); font-family: inherit; }
+    .mini small { display: block; font-size: 20px; font-weight: 800; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini.bump { animation: bump .5s cubic-bezier(.2, 1.4, .4, 1); }
+    @keyframes bump { 40% { transform: translate(14px, -50%) scale(1.08); } }
+  </style>
+</head>
+<body>
+  <div class="croc" id="croc">
+    <div class="panel" id="panel">
+      <div class="top"><div class="title">🐊 Cá Sấu Cắn</div><div class="round" id="round"></div></div>
+      <div class="stage">
+        <svg viewBox="0 0 720 470" aria-hidden="true">
+          <!-- The lower jaw, its mouth and its six teeth (croc.js puts the teeth in). -->
+          <path d="M70 250 C70 360 180 452 360 452 C540 452 650 360 650 250 Z" fill="#5fb85f" stroke="#2f7d3a" stroke-width="6"/>
+          <path d="M150 330 C200 410 520 410 570 330 C520 380 200 380 150 330 Z" fill="#c8ecb4" opacity=".9"/>
+          <ellipse cx="360" cy="262" rx="262" ry="70" fill="#9b2f45"/>
+          <ellipse cx="360" cy="292" rx="160" ry="42" fill="#e86a7f"/>
+          <g id="teeth"></g>
+          <!-- The upper jaw, which comes down when it bites. -->
+          <g class="upper idle" id="upper">
+            <path d="M60 250 C40 150 120 40 360 40 C600 40 680 150 660 250 Q600 236 540 246 Q480 232 420 244 Q360 230 300 244 Q240 232 180 246 Q120 236 60 250 Z" fill="#6cc46a" stroke="#2f7d3a" stroke-width="6"/>
+            <!-- Small upper teeth, in the gaps between the six below. -->
+            <path d="M180 244 l12 20 l12 -20 M264 240 l12 20 l12 -20 M348 238 l12 20 l12 -20 M432 240 l12 20 l12 -20 M516 244 l12 20 l12 -20" fill="#fffdf6" stroke="#d9d2bd" stroke-width="3" stroke-linejoin="round"/>
+            <ellipse cx="330" cy="120" rx="12" ry="8" fill="#2f7d3a"/>
+            <ellipse cx="390" cy="120" rx="12" ry="8" fill="#2f7d3a"/>
+            <ellipse cx="160" cy="180" rx="30" ry="18" fill="#ffb8cf"/>
+            <ellipse cx="560" cy="180" rx="30" ry="18" fill="#ffb8cf"/>
+            <g class="eyes" id="eyes">
+              <circle cx="240" cy="60" r="54" fill="#6cc46a" stroke="#2f7d3a" stroke-width="6"/>
+              <circle cx="480" cy="60" r="54" fill="#6cc46a" stroke="#2f7d3a" stroke-width="6"/>
+              <circle cx="240" cy="58" r="36" fill="#fff"/>
+              <circle cx="480" cy="58" r="36" fill="#fff"/>
+              <circle class="pupil" cx="248" cy="62" r="16" fill="#1d2b20"/>
+              <circle class="pupil" cx="472" cy="62" r="16" fill="#1d2b20"/>
+              <circle cx="254" cy="54" r="5" fill="#fff"/>
+              <circle cx="478" cy="54" r="5" fill="#fff"/>
+              <ellipse class="eye-lid" cx="240" cy="58" rx="38" ry="38" fill="#6cc46a"/>
+              <ellipse class="eye-lid right" cx="480" cy="58" rx="38" ry="38" fill="#6cc46a"/>
+              <path class="brow" d="M200 10 L282 34 M520 10 L438 34" stroke="#2f7d3a" stroke-width="10" stroke-linecap="round"/>
+            </g>
+          </g>
+        </svg>
+      </div>
+      <div class="join" id="join">
+        <h2 id="joinTitle">Gõ <code>!choi</code> để tham gia</h2>
+        <p><span id="joinPlaces">tối đa 5 người</span></p>
+        <!-- Face to face: who wants to play, the ones Ennie picked lit up (croc.js drawQueue). -->
+        <div class="queue" id="joinQueue"></div>
+      </div>
+      <div class="turn" id="turn">
+        <span class="avatar" id="turnAvatar"></span>
+        <div class="who"><small id="turnLabel">Đến lượt</small><b id="turnName"></b><em id="turnHint">Gõ !1 đến !6 để chọn răng</em></div>
+        <div class="ring" id="ring"><svg viewBox="0 0 92 92"><circle class="track" cx="46" cy="46" r="39"/><circle class="left" id="ringLeft" cx="46" cy="46" r="39"/></svg><b id="turnLeft"></b></div>
+      </div>
+      <!-- Against Ennie: the dare she owes if she is bitten. -->
+      <div class="dare-line" id="dareLine"></div>
+      <div class="players" id="players"></div>
+      <div class="help" id="help">
+        <h2>🐊 Cách chơi</h2>
+        <!-- The rules of the game's mode, or of all three while waiting (croc.js drawRules). -->
+        <div class="rules" id="rules"></div>
+        <p class="wait">⏳ Chờ Ennie mở ván, rồi gõ <code>!choi</code> nha!</p>
+      </div>
+      <div class="end" id="end"></div>
+    </div>
+    <!-- Folded: the small tab at the left edge (croc.js drawMini). -->
+    <div class="mini" id="mini" aria-hidden="true"><span class="face">🐊</span><div><b id="miniTitle"></b><small id="miniLine"></small></div></div>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/sfx.js"></script>
+  <script src="/croc.js"></script>
+</body>
+</html>

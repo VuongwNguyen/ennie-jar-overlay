@@ -98,6 +98,10 @@ input.switch:disabled { opacity: .5; cursor: wait; }
 .picker-top input { padding: 7px 10px; }
 .picker-filters { display: flex; gap: 6px; flex-wrap: wrap; }
 .picker-filters .chip.on { background: var(--pink); color: #fff; border-color: var(--pink); }
+/* "Cá Sấu Cắn" face to face: the people Ennie picked to play. */
+.croc-pick { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 8px; padding: 10px 12px; border-radius: 12px; background: #fff7fb; border: 1px dashed var(--pink); }
+.croc-pick .chip { font-size: 13px; }
+.croc-pick .chip.on { background: var(--pink); color: #fff; border-color: var(--pink); }
 .picker-grid { padding: 8px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
 .gift-tile {
   display: grid; justify-items: center; gap: 2px; padding: 6px 4px; min-width: 0; border: 1px solid var(--line); border-radius: 10px;
