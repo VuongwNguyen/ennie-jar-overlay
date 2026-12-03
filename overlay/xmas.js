@@ -1456,10 +1456,15 @@
   }
 
   // ---------- When a gift lands ----------
+  // Paused while "Cá Sấu Cắn" is on (server/src/xmas.js): a gift only falls into the jar, with no sleigh, elves
+  // or bell.
+  let xmasPaused = false;
+  if (typeof socket !== "undefined") socket.on("xmas-paused", ({ paused } = {}) => { xmasPaused = paused === true; });
   const usual = window.jarDecorGift;
   window.jarDecorGift = (tier = 0) => {
     lastGift = Date.now();
     usual?.(tier);
+    if (xmasPaused) return;
     swirlGlobe(tier);
     if (tier >= 2) flySleigh();
     elvesFor(tier);

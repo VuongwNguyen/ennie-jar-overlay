@@ -1,6 +1,6 @@
 # Lịch sử phát triển overlay hũ quà Ennie
 
-Tổng hợp từ lịch sử commit trên `main`, từ bản đầu tiên (04/11/2026) đến 21/11/2026: 42 commit (không tính 5 commit merge), mỗi lần push lên `main` là một bản build mới.
+Tổng hợp từ lịch sử commit trên `main`, từ bản đầu tiên (04/11/2026) đến 21/11/2026: 44 commit (không tính 5 commit merge), mỗi lần push lên `main` là một bản build mới.
 
 ## Tóm tắt theo giai đoạn
 
@@ -12,6 +12,7 @@ Tổng hợp từ lịch sử commit trên `main`, từ bản đầu tiên (04/1
 | Trò chơi và lên cấp | 14 – 17/11 | Phe Phá / Phe Giữ, chỉ kết nối khi đang live, overlay lên cấp |
 | Bể nuôi cá | 18 – 19/11 | Kiểu Bể nuôi cá, cá nhảy, đồ biển cho mọi overlay, tab Trò chơi, 28 kèo và kịch bản |
 | Quà khủng và bắt mọi lượt vào | 21/11 | Quà từ 1.000 xu to theo bậc, thư mục docs, bắt mọi banner vào phòng |
+| Phe Giữ mạnh hơn, game có âm thanh | 21/11 | Hệ số nhân ×1–×5, luật hơn 15%, tim/bình luận +1 điểm, hiệu ứng, chuyển cảnh, âm thanh |
 
 ## Chi tiết theo ngày
 
@@ -150,6 +151,15 @@ Tổng hợp từ lịch sử commit trên `main`, từ bản đầu tiên (04/1
 - **00:57 · `83a37bb` · Chào khách · +32**: Bắt mọi kiểu banner vào phòng theo msgType
   - 9 = đại gia cấp quà cao, 11 = fan cấp cao, 15 = người ẩn danh
   - Kiểu banner lạ được ghi log lần đầu thấy
+- **02:58 · `db99892` · Tài liệu · +168**: File lịch sử phát triển này
+- **17:34 · `55f8c8c` · Trò chơi · +1.021 / −105**: Phe Giữ mạnh hơn, âm thanh, giao diện và hiệu ứng mới cho bảng PK
+  - Xu Phe Giữ nhân ngẫu nhiên ×1–×5 (mốc 0,5), quay số lúc báo kèo
+  - Phe Phá phải hơn trên 15% điểm mới thắng, hòa tính cho Phe Giữ; vạch +15% và nhãn "cần N" trên thanh điểm
+  - Thả tim / bình luận trong ván +1 điểm Phe Giữ, tối đa 5 điểm mỗi người mỗi ván
+  - Hoạt ảnh nhân điểm, đổi ngôi dẫn đầu, quà to, 10 giây cuối, ăn mừng thắng thua
+  - Màn báo kèo và màn kết quả (ruy băng, bục vinh danh) làm lại; chuyển cảnh VS / BẮT ĐẦU! / HẾT GIỜ!
+  - Âm thanh cho mọi khoảnh khắc (`pksfx.js`), mở được bằng một cú bấm vào `live.html`
+  - Kịch bản của Ennie cập nhật luật mới
 
 ## Số commit theo mảng
 
@@ -158,11 +168,33 @@ Tổng hợp từ lịch sử commit trên `main`, từ bản đầu tiên (04/1
 | Hiệu ứng | 6 |
 | Hũ quà | 5 |
 | Chào khách | 5 |
+| Trò chơi | 5 |
+| Tài liệu | 5 |
 | Cập nhật | 4 |
 | Kết nối | 4 |
 | Lên cấp | 4 |
-| Trò chơi | 4 |
-| Tài liệu | 4 |
 | Bể cá | 3 |
 | Ennie | 3 |
-| **Tổng** | **42** |
+| **Tổng** | **44** |
+
+## Số dòng code
+
+Đếm các file code tự viết (`.js`, `.html`, `.css`, script), không tính thư viện ngoài (three.js addons, `vendor`), mô hình 3D, video, ảnh, dữ liệu và `node_modules`.
+
+| Thời điểm | Commit | Số file | Số dòng code |
+|---|---|---|---|
+| Bản đầu tiên (04/11) | `0e0b0ed` | 11 | 987 |
+| Lúc làm file lịch sử này (21/11) | `db99892` | 45 | 12.955 |
+| Sau đợt làm game (21/11) | `55f8c8c` | 46 | 13.871 |
+
+Đợt làm game thêm 916 dòng (khoảng +7%), file mới là `overlay/pksfx.js` (151 dòng). So với bản đầu tiên, code gấp khoảng 14 lần. Tính cả hai file thư viện three.js trong `overlay/addons` thì tổng là 21.081 dòng.
+
+Năm file lớn nhất:
+
+| File | Việc | Số dòng |
+|---|---|---|
+| `overlay/dashboard.js` | Trang điều khiển | 903 |
+| `overlay/pk.js` | Bảng PK của trò chơi | 857 |
+| `overlay/dog3d.js` | Ennie dựng 3D (bản cũ) | 823 |
+| `overlay/layout.js` | Trang bố cục | 811 |
+| `server/src/gift-names.js` | Tên quà tiếng Việt (phần lớn là dữ liệu) | 793 |

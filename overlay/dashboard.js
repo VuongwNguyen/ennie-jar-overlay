@@ -957,3 +957,149 @@ socket.on("tiktok-status", status => {
   if (status.state === "disconnected" && wasConnected && tab !== "live") $("liveAlert").hidden = false;
   if (status.state === "disconnected") wasConnected = false;
 });
+
+// ---------- "Cá Sấu Cắn" (server/src/croc-game.js) ----------
+// Opening and stopping a game, what it is doing, and pretend comments to try it without a live.
+let crocGame = null, crocOffset = 0;
+const crocName = id => crocGame?.players.find(player => player.id === id)?.nickname ?? "";
+function showCroc() {
+  const game = crocGame;
+  if (!game) return;
+  const now = Date.now() + crocOffset;
+  const secs = at => Math.max(0, Math.ceil((at - now) / 1000));
+  const alive = game.players.filter(player => player.status === "alive").length;
+  const viewers = game.players.filter(player => !player.idol);
+  const modeName = game.modes?.[game.mode]?.name ?? "Sinh tồn";
+  const versus = game.mode === "duel" || game.mode === "idol";
+  const where = versus ? modeName : `Vòng ${game.round} · còn ${alive} người`;
+  const ennieTurn = game.current === "idol";
+  // Against Ennie: the dare she owes, on every line while the game is on.
+  const dare = game.mode === "idol" && game.dare ? ` · Kèo của Ennie: ${game.dare}` : "";
+  const ending = !game.winner ? (game.round ? "Hết ván: không ai sống sót" : game.mode === "idol" ? "Hủy ván: chưa ai thách đấu Ennie" : "Hủy ván: không đủ người chơi")
+    : game.mode === "idol" ? (game.winner === "idol" ? `Hết ván: 😎 Ennie thắng, ${crocName(game.loser)} bị cắn` : `Hết ván: 😱 Ennie bị cắn, ${crocName(game.winner)} thắng · Ennie phải: ${game.dare}`)
+    : game.mode === "duel" ? `Hết ván: 🏆 ${crocName(game.winner)} thắng đấu 1-1, ${crocName(game.loser)} bị cắn`
+    : `Hết ván: 🏆 ${crocName(game.winner)} thắng sau ${game.round} vòng`;
+  const said = {
+    idle: "Chưa có ván nào.",
+    joining: versus
+      ? `${modeName} · đang nhận đăng ký · ${game.queue?.length ?? 0} người đã gõ !choi · đã chọn: ${viewers.map(p => p.nickname).join(", ") || "chưa ai"}${dare}`
+      : `${modeName} · đang mở đăng ký · ${viewers.length}/${game.config.maxPlayers} người: ${viewers.map(p => p.nickname).join(", ") || "chưa ai"} · đủ thì bấm Bắt đầu chơi`,
+    turn: ennieTurn ? `${where} · 🐶 LƯỢT CỦA ENNIE: bấm răng Ennie chọn bên dưới · răng đã chọn: ${game.picked.join(", ") || "chưa"}${dare}`
+      : `${where} · lượt của ${crocName(game.current)} (${secs(game.turnEndsAt)} giây) · răng đã chọn: ${game.picked.join(", ") || "chưa"}${dare}`,
+    pause: `${where} · đang diễn hiệu ứng…${dare}`,
+    over: ending
+  };
+  showCrocPick(game);
+  // The mode: the open game's, changeable while joining, locked once the game is on.
+  const playing = game.phase === "turn" || game.phase === "pause";
+  if ((game.phase === "joining" || playing) && document.activeElement !== $("crocMode")) $("crocMode").value = game.mode;
+  $("crocMode").disabled = playing;
+  // The tooth buttons: Ennie's own when it is her turn.
+  $("crocTeethLabel").textContent = ennieTurn ? "🐶 Ennie chọn răng:" : "Người đang tới lượt chọn:";
+  $("crocStatus").textContent = said[game.phase] ?? "";
+  $("crocStatus").classList.toggle("live", game.phase !== "idle" && game.phase !== "over");
+  $("crocStart").disabled = game.phase !== "idle" && game.phase !== "over";
+  $("crocStop").disabled = game.phase === "idle";
+  // Folding: only while waiting (the guide, or joining); it unfolds by itself when the game begins.
+  const waiting = game.phase === "idle" || game.phase === "joining";
+  $("crocFold").hidden = !waiting;
+  $("crocFold").textContent = game.folded ? "⇥ Hiện lại cá sấu" : "⇤ Thu gọn overlay";
+  $("crocFold").setAttribute("aria-pressed", game.folded ? "true" : "false");
+}
+$("crocFold").addEventListener("click", () => post("/api/croc/fold", { folded: !crocGame?.folded }));
+socket.on("croc", game => {
+  if (Number.isFinite(game?.now)) crocOffset = game.now - Date.now();
+  crocGame = game;
+  // The switch, as the server holds it; the controls only show while the game is on.
+  $("crocOn").checked = game.on === true;
+  $("crocOnLabel").textContent = game.on ? "Bật" : "Tắt";
+  $("crocBody").hidden = !game.on;
+  showCroc();
+});
+$("crocOn").addEventListener("change", async () => {
+  const on = $("crocOn").checked;
+  const { ok } = await post("/api/croc/settings", { on });
+  // Not saved: the switch goes back to what the server holds.
+  if (!ok) $("crocOn").checked = !on;
+});
+setInterval(showCroc, 500);
+$("crocStart").addEventListener("click", async () => {
+  const { ok, body } = await post("/api/croc/start", { mode: $("crocMode").value });
+  if (!ok) $("crocStatus").textContent = body?.error ?? "Không mở được ván.";
+});
+$("crocStop").addEventListener("click", () => post("/api/croc/stop"));
+const crocSay = (nickname, text) => post("/api/croc/comment", { nickname, text });
+// Face to face, while joining: a button for each person who wants to play (lit up once picked; again to put
+// them back), how many to pick, and the start, which waits until enough are picked.
+let crocQueueKey = "";
+function showCrocPick(game) {
+  const joining = game.phase === "joining";
+  const picking = (game.mode === "duel" || game.mode === "idol") && joining;
+  // Survival: no picking, only Ennie's start, once at least two are in.
+  $("crocPick").hidden = !joining;
+  $("crocQueue").hidden = !picking;
+  $("crocRandom").hidden = !picking;
+  if (joining && !picking) {
+    const inGame = game.players.length, min = game.config?.minPlayers ?? 2;
+    $("crocBegin").disabled = inGame < min;
+    $("crocBegin").textContent = inGame < min ? `▶ Bắt đầu chơi (cần ít nhất ${min} người)` : `▶ Bắt đầu chơi (${inGame} người)`;
+  }
+  if (!picking) { crocQueueKey = ""; return; }
+  const need = game.mode === "idol" ? 1 : 2;
+  const picked = game.queue.filter(entry => entry.chosen).length;
+  $("crocQueueLabel").textContent = game.queue.length
+    ? `Bấm để chọn ${need} người (${picked}/${need}):`
+    : "Chưa ai gõ !choi đăng ký.";
+  $("crocBegin").disabled = picked !== need;
+  $("crocBegin").textContent = game.mode === "idol" ? "▶ Bắt đầu thách đấu" : "▶ Bắt đầu đấu";
+  $("crocRandom").disabled = game.queue.length < need;
+  // Drawn again only when the list or the picks change, so a click is never lost to a redraw.
+  const key = game.queue.map(entry => `${entry.id}:${entry.chosen}`).join("|");
+  if (key === crocQueueKey) return;
+  crocQueueKey = key;
+  $("crocQueue").querySelectorAll("button").forEach(button => button.remove());
+  for (const entry of game.queue) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = entry.chosen ? "chip on" : "chip";
+    button.textContent = entry.chosen ? `✓ ${entry.nickname}` : entry.nickname;
+    button.setAttribute("aria-pressed", entry.chosen ? "true" : "false");
+    button.addEventListener("click", () => post("/api/croc/choose", { id: entry.id }));
+    $("crocQueue").append(button);
+  }
+}
+// Another mode while joining: a new sign-up opens in that mode, with everyone who had signed up already in it;
+// otherwise it is for the next game.
+$("crocMode").addEventListener("change", async () => {
+  if (crocGame?.phase !== "joining") return;
+  const { ok, body } = await post("/api/croc/mode", { mode: $("crocMode").value });
+  if (!ok) $("crocStatus").textContent = body?.error ?? "Không đổi được chế độ.";
+});
+$("crocRandom").addEventListener("click", async () => {
+  const { ok, body } = await post("/api/croc/choose-random");
+  if (!ok) $("crocStatus").textContent = body?.error ?? "Không chọn được.";
+});
+$("crocBegin").addEventListener("click", async () => {
+  const { ok, body } = await post("/api/croc/begin");
+  if (!ok) $("crocStatus").textContent = body?.error ?? "Chưa bắt đầu được.";
+});
+$("crocSend").addEventListener("click", () => crocSay($("crocName").value.trim(), $("crocText").value));
+$("crocHelp").addEventListener("click", () => crocSay($("crocName").value.trim(), "!help"));
+// Five pretend players joining at once.
+$("crocFive").addEventListener("click", () => {
+  for (const name of ["Bé Na", "Mèo Mun", "Tí Tun", "Kem", "Su Su"]) crocSay(name, "!choi");
+});
+// !1 to !6 from whoever's turn it is.
+for (let n = 1; n <= 6; n++) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "chip";
+  button.textContent = `!${n}`;
+  button.addEventListener("click", () => {
+    if (crocGame?.phase !== "turn") return;
+    // Ennie's turn against a viewer: her tooth, pressed for her; otherwise a pretend comment from whoever's turn it is.
+    if (crocGame.current === "idol") post("/api/croc/idol", { tooth: n });
+    else crocSay(crocName(crocGame.current), `!${n}`);
+  });
+  $("crocTeeth").append(button);
+}
