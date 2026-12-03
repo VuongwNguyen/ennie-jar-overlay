@@ -1078,25 +1078,26 @@
     }
 
     // Ennie thanking someone out loud for a wish, with what she says in a bubble beside her on the lid: one
-    // at a time, each person at most once every 10 minutes, a few waiting at most.
+    // at a time, at most once every 30 seconds (a wish in between gets its lantern only, nobody waits to be
+    // thanked late), and each person at most once every 10 minutes.
+    const THANKS_GAP_MS = 30 * 1000;
     let wishWords = [];
     fetch("/media/wish/wishes.json").then(res => (res.ok ? res.json() : [])).then(list => { wishWords = list; }).catch(() => {});
-    const thanked = new Map(), wishQueue = [];
-    let speaking = false, lastWish = "";
+    const thanked = new Map();
+    let speaking = false, lastWish = "", lastThanks = 0;
     const bubble = document.createElement("div");
     bubble.className = "xmas-bubble";
     sky.append(bubble);
     gsap.set(bubble, { opacity: 0 });
     function thank(user) {
       const now = Date.now();
+      if (speaking || !wishWords.length || now - lastThanks < THANKS_GAP_MS) return;
       if (now - (thanked.get(user.id) ?? 0) < 10 * 60 * 1000) return;
       thanked.set(user.id, now);
-      if (wishQueue.length < 3) wishQueue.push(user);
-      if (!speaking) nextThanks();
+      lastThanks = now;
+      speak(user);
     }
-    function nextThanks() {
-      const user = wishQueue.shift();
-      if (!user || !wishWords.length) { speaking = false; return; }
+    function speak(user) {
       speaking = true;
       const choices = wishWords.filter(wish => wish.file !== lastWish);
       const wish = choices[Math.floor(random(0, choices.length))];
@@ -1111,7 +1112,7 @@
       const show = seconds => {
         if (shown) return;
         shown = true;
-        gsap.timeline({ onComplete: () => gsap.delayedCall(2.5, nextThanks) })
+        gsap.timeline({ onComplete: () => { speaking = false; } })
           .fromTo(bubble, { opacity: 0, scale: 0.6, transformOrigin: "100% 100%" }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)" })
           .to(bubble, { opacity: 0, scale: 0.9, duration: 0.3 }, `+=${Math.max(4, seconds + 0.4)}`);
       };

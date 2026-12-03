@@ -16,14 +16,12 @@ const CATCH_GAP_MS = 60 * 1000;   // a new present at most once a minute, howeve
 const PRICES = [1, 5, 10, 15, 20, 30, 99, 100];
 const LIKE_SEND_MS = 400;
 const REWARDS = [
-  "Ennie gửi bạn một lời chúc Giáng sinh thật to trên live 🎄",
-  "Ennie nhảy một điệu Jingle Bells tặng bạn 💃",
-  "Bạn được Ennie gọi tên cảm ơn ba lần 💖",
-  "Bạn được chọn một bài hát Noel để Ennie hát ✨",
-  "Ennie đội sừng tuần lộc vẫy tay chào bạn 🦌",
-  "Bạn được Ennie thả tim cả phòng tặng bạn ❤️",
-  "Một điều ước Noel của bạn được Ennie đọc to trên live ⭐",
-  "Ennie kể một câu chuyện Giáng sinh ngắn tặng bạn 📖"
+  "Ennie gọi tên cảm ơn bạn 💖",
+  "Ennie vẫy tay chào bạn 👋",
+  "Ennie bắn tim tặng bạn 🫶",
+  "Ennie chúc bạn Giáng sinh vui vẻ 🎄",
+  "Ennie cười thật tươi tặng bạn 😊",
+  "Ennie làm mặt dễ thương tặng bạn 🥰"
 ];
 
 // Without accents and in lower case, for finding words whichever way they are typed.

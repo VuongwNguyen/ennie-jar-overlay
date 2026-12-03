@@ -31,6 +31,14 @@
       <button role="tab" id="tab-settings" aria-controls="pane-settings" data-tab="settings">⚙️ Cài đặt</button>
     </nav>
 
+    <!-- Santa's golden present, whatever the tab, big enough to read during the live (dashboard.js showPresent):
+         the gift that catches it while it is falling, then who caught it and the treat Ennie owes them, until
+         she marks it done. -->
+    <section class="present" id="present" aria-live="polite" hidden>
+      <div class="present-now" id="presentNow" hidden></div>
+      <ol class="present-owed" id="presentOwed"></ol>
+    </section>
+
     <!-- During the live: the connection, who is here, and the session's donors. -->
     <section class="pane" role="tabpanel" id="pane-live" aria-labelledby="tab-live">
       <div class="card">

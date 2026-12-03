@@ -1103,3 +1103,86 @@ for (let n = 1; n <= 6; n++) {
   });
   $("crocTeeth").append(button);
 }
+
+// ---------- Santa's golden present (server/src/xmas.js), above every tab ----------
+// While it falls: the gift that catches it and the seconds left. Once caught: who caught it and the treat Ennie
+// owes them, in big letters, kept (in this browser) until she presses "Đã làm xong", so none is forgotten.
+// A test present is marked as one.
+let presentRound = null, presentMissedTimer = 0;
+let presentOwed = [];
+try { presentOwed = JSON.parse(localStorage.getItem("presentOwed") || "[]"); } catch { presentOwed = []; }
+const keepOwed = () => { try { localStorage.setItem("presentOwed", JSON.stringify(presentOwed.slice(-10))); } catch { /* not kept, fine */ } };
+function showPresent(newId) {
+  const now = $("presentNow");
+  if (presentRound) {
+    const left = Math.max(0, Math.ceil((presentRound.endsAt - Date.now()) / 1000));
+    now.className = "present-now";
+    now.replaceChildren();
+    if (presentRound.gift?.image) { const img = new Image(); img.alt = ""; img.referrerPolicy = "no-referrer"; img.src = presentRound.gift.image; now.append(img); }
+    const text = document.createElement("span");
+    text.append("🎁 Hộp quà vàng đang rơi", presentRound.id.startsWith("test-") ? " (thử)" : "", ": ai tặng ");
+    const gift = document.createElement("b");
+    gift.textContent = `${presentRound.gift?.name ?? "quà"} ${presentRound.price} xu`;
+    text.append(gift, " trước thì bắt được");
+    const clock = document.createElement("span");
+    clock.className = "left";
+    clock.textContent = `${left}s`;
+    now.append(text, clock);
+    now.hidden = false;
+  } else if (!presentMissedTimer) {
+    now.hidden = true;
+  }
+  const list = $("presentOwed");
+  list.replaceChildren();
+  for (const owed of presentOwed) {
+    const item = document.createElement("li");
+    if (owed.id === newId) item.className = "new";
+    const who = document.createElement("span");
+    who.className = "who";
+    const name = document.createElement("b");
+    name.textContent = owed.nickname;
+    who.append("🎉 ", name, ` bắt được hộp quà${owed.test ? " (thử)" : ""} · kèo của Ennie:`);
+    const treat = document.createElement("span");
+    treat.className = "treat";
+    treat.textContent = owed.reward;
+    const done = document.createElement("button");
+    done.type = "button";
+    done.textContent = "✓ Đã làm xong";
+    done.addEventListener("click", () => { presentOwed = presentOwed.filter(entry => entry.id !== owed.id); keepOwed(); showPresent(); });
+    item.append(who, treat, done);
+    list.append(item);
+  }
+  $("present").hidden = now.hidden && !presentOwed.length;
+}
+socket.on("xmas-catch", event => {
+  if (!event?.state) return;
+  if (event.state === "open") {
+    presentRound = event;
+    clearTimeout(presentMissedTimer);
+    presentMissedTimer = 0;
+    return showPresent();
+  }
+  if (presentRound?.id === event.id || event.state !== "off") presentRound = null;
+  if (event.state === "won" && event.user && !presentOwed.some(entry => entry.id === event.id)) {
+    presentOwed.push({ id: event.id, nickname: event.user.nickname || "Người xem", reward: event.reward ?? "", test: String(event.id).startsWith("test-") });
+    keepOwed();
+    return showPresent(event.id);
+  }
+  if (event.state === "missed") {
+    const now = $("presentNow");
+    now.className = "present-now missed";
+    now.textContent = "🎁 Hộp quà bay mất rồi, không ai bắt kịp.";
+    now.hidden = false;
+    clearTimeout(presentMissedTimer);
+    presentMissedTimer = setTimeout(() => { presentMissedTimer = 0; showPresent(); }, 6000);
+    $("present").hidden = false;
+    return;
+  }
+  showPresent();
+});
+// Only the seconds change while it falls (redrawing the gift's picture would make it blink).
+setInterval(() => {
+  const clock = $("presentNow").querySelector(".left");
+  if (presentRound && clock) clock.textContent = `${Math.max(0, Math.ceil((presentRound.endsAt - Date.now()) / 1000))}s`;
+}, 500);
+showPresent();
