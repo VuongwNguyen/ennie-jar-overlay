@@ -403,6 +403,7 @@ const showEffects = settings => {
   $("goldenOn").checked = settings.golden !== false;
   for (const id of ["goldenSeconds", "goldenEvery"]) if (document.activeElement !== $(id)) $(id).value = settings[id];
   $("goldenLabel").textContent = settings.golden !== false ? "Bật" : "Tắt";
+  $("sleighSound").checked = settings.sleighSound !== false;
   effectsSaver.known({ burstFrom: settings.burstFrom });
 };
 // The jar, the fish tank or the snow globe: the overlays switch over by themselves (overlay.js and season.js
@@ -462,6 +463,21 @@ $("goldenOn").addEventListener("change", async () => {
     notify("goldenNotice", "Không lưu được, thử lại.", true);
   }
   $("goldenOn").disabled = false;
+});
+// The sleigh's bells and Santa's laugh on or off, saved at once; it flies either way.
+$("sleighSound").addEventListener("change", async () => {
+  const sleighSound = $("sleighSound").checked;
+  $("sleighSound").disabled = true;
+  try {
+    const { ok, body: saved } = await post("/api/effects", { sleighSound });
+    if (!ok) throw new Error("not saved");
+    showEffects(saved);
+    notify("goldenNotice", saved.sleighSound ? "Đã bật tiếng xe Noel 🔔" : "Đã tắt tiếng xe Noel 🔕");
+  } catch {
+    $("sleighSound").checked = !sleighSound;
+    notify("goldenNotice", "Không lưu được, thử lại.", true);
+  }
+  $("sleighSound").disabled = false;
 });
 fetch("/api/effects").then(res => res.json()).then(showEffects).catch(() => {});
 socket.on("effects", showEffects);

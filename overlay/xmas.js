@@ -988,7 +988,7 @@
       // Its sound follows it across, from where it comes in on screen to where it leaves (-1 left, 1 right).
       const box = wrap.getBoundingClientRect(), s = box.width / wrap.offsetWidth || 1;
       const panAt = x => Math.max(-1, Math.min(1, ((box.left + x * s) / innerWidth) * 2 - 1));
-      window.burstSfx?.santa(LENGTH, panAt(left - 60), panAt(right));
+      if (sleighSound) window.burstSfx?.santa(LENGTH, panAt(left - 60), panAt(right));
       gsap.ticker.add(drawTeam);
       gsap.ticker.add(trail);
       startTrail();
@@ -1007,6 +1007,11 @@
     // Every 5 minutes, when the server says (server/src/xmas.js, so every page flies together and the countdown
     // holds), and whenever a big gift lands. The server starts the rounds once a page like this is open.
     gsap.set(sleigh, { opacity: 0 });
+    // Its bells and Santa's laugh, unless switched off on the control page ("Tiếng xe Noel").
+    let sleighSound = true;
+    const hearSettings = settings => { if (settings) sleighSound = settings.sleighSound !== false; };
+    fetch("/api/effects").then(res => res.json()).then(hearSettings).catch(() => {});
+    socket.on("effects", hearSettings);
     socket.on("xmas-sleigh", () => flySleigh());
     if (!PREVIEW) {
       const hello = () => socket.emit("xmas-hello");

@@ -597,11 +597,12 @@ let layoutWrite = Promise.resolve();
 // Christmas snow globe: the jar's shape with every overlay dressed for Christmas (season.js, xmas.js); the
 // usual pink look is kept as it is, so switching back to the jar is all it takes once Christmas is over.
 // golden turns Santa's golden present (xmas.js) on and off; his sleigh flies either way. goldenSeconds is how long
-// the present waits, goldenEvery how many minutes from one of his rounds to the next.
+// the present waits, goldenEvery how many minutes from one of his rounds to the next. sleighSound: his sleigh's
+// bells and laugh as it flies past (xmas.js); off, it flies by in silence.
 // A setting left out of a change keeps its value (base), so saving one does not reset the other.
 const effectsFile = path.join(dataDir, "effects.json");
 const JAR_STYLES = ["jar", "tank", "snowglobe"];
-const DEFAULT_EFFECTS = { burstFrom: 1000, jarStyle: "jar", golden: true, goldenSeconds: 60, goldenEvery: 5 };
+const DEFAULT_EFFECTS = { burstFrom: 1000, jarStyle: "jar", golden: true, goldenSeconds: 60, goldenEvery: 5, sleighSound: true };
 let effects = { ...DEFAULT_EFFECTS };
 const cleanEffects = (input, base = DEFAULT_EFFECTS) => {
   const between = (value, fallback, min, max) => (Number.isFinite(Number(value)) && value !== "" && value !== null ? Math.max(min, Math.min(max, Math.round(Number(value)))) : fallback);
@@ -611,6 +612,7 @@ const cleanEffects = (input, base = DEFAULT_EFFECTS) => {
     burstFrom: Number.isFinite(n) ? Math.max(0, Math.min(1_000_000, n)) : base.burstFrom,
     jarStyle: JAR_STYLES.includes(input?.jarStyle) ? input.jarStyle : base.jarStyle,
     golden: typeof input?.golden === "boolean" ? input.golden : base.golden,
+    sleighSound: typeof input?.sleighSound === "boolean" ? input.sleighSound : base.sleighSound ?? true,
     goldenEvery,
     // Over, with who opened it shown, before the next round.
     goldenSeconds: between(input?.goldenSeconds ?? base.goldenSeconds, base.goldenSeconds, 10, Math.min(300, goldenEvery * 60 - 20))
