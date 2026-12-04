@@ -74,10 +74,25 @@
       if (Number.isFinite(frame._veil)) frame.contentWindow?.postMessage({ type: "veil", veil: frame._veil }, location.origin);
       if (frame._side) frame.contentWindow?.postMessage({ type: "side", side: frame._side }, location.origin);
       if (frame._style) frame.contentWindow?.postMessage({ type: "style", style: frame._style }, location.origin);
+      if (frame._edge) frame.contentWindow?.postMessage({ type: "croc-edge", side: frame._edge }, location.origin);
     });
     stage.append(frame);
     frames.set(id, frame);
     return frame;
+  }
+
+  // "Khủng Long Cắn" folded (croc.js says so): its small card goes against the edge of the screen nearer to the
+  // part, at the part's own height, like the countdown strip against the wall; back in its own box when it unfolds.
+  function placeCroc(frame) {
+    const layer = frame._layer;
+    if (!layer) return;
+    const side = layer.x + layer.w / 2 < STAGE.w / 2 ? "left" : "right";
+    const x = !frame._folded ? layer.x : side === "left" ? 0 : STAGE.w - layer.w;
+    Object.assign(frame.style, { left: `${x}px`, top: `${layer.y}px`, width: `${layer.w}px`, height: `${layer.h}px` });
+    if (frame._edge !== side) {
+      frame._edge = side;
+      try { frame.contentWindow?.postMessage({ type: "croc-edge", side }, location.origin); } catch { /* not loaded */ }
+    }
   }
 
   function apply(layers) {
@@ -122,10 +137,15 @@
           frame._side = strip.side;
           try { frame.contentWindow?.postMessage({ type: "side", side: frame._side }, location.origin); } catch { /* not loaded */ }
         }
-        style.left = `${layer.x - layer.w * bleed}px`;
-        style.top = `${layer.y - layer.h * bleed}px`;
-        style.width = `${layer.w * (1 + 2 * bleed)}px`;
-        style.height = `${layer.h * (1 + 2 * bleed)}px`;
+        if (layer.id === "croc") {
+          frame._layer = layer;
+          placeCroc(frame);
+        } else {
+          style.left = `${layer.x - layer.w * bleed}px`;
+          style.top = `${layer.y - layer.h * bleed}px`;
+          style.width = `${layer.w * (1 + 2 * bleed)}px`;
+          style.height = `${layer.h * (1 + 2 * bleed)}px`;
+        }
       }
       style.zIndex = String(index + 1); // first in the list is the bottom layer
     });
@@ -133,7 +153,9 @@
 
   function fit() {
     const scale = Math.min(innerWidth / STAGE.w, innerHeight / STAGE.h);
-    const left = (innerWidth - STAGE.w * scale) / 2, top = (innerHeight - STAGE.h * scale) / 2;
+    // Centred across, but down against the bottom: when the source is taller than 9:16 (TikTok's Mobile view), the
+    // spare room goes above, under TikTok's own bars, and the jar still sits on the bottom edge.
+    const left = (innerWidth - STAGE.w * scale) / 2, top = innerHeight - STAGE.h * scale;
     stage.style.transform = `translate(${left}px, ${top}px) scale(${scale})`;
   }
   fit();
@@ -145,6 +167,13 @@
       if (event.origin === location.origin && event.data?.type === "layout") apply(event.data.layers);
     });
   }
+
+  addEventListener("message", event => {
+    const frame = frames.get("croc");
+    if (event.origin !== location.origin || event.data?.type !== "croc-folded" || !frame || event.source !== frame.contentWindow) return;
+    frame._folded = event.data.folded === true;
+    placeCroc(frame);
+  });
 
   const socket = io();
   socket.on("layout", layers => { if (!preview) apply(layers); });

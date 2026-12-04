@@ -258,7 +258,31 @@
       line.classList.toggle("locked", layer.locked);
     }
   }
+  // Every part stays inside the screen: no bigger than it (kept to its shape), and moved back in if it sticks out,
+  // whichever way it was moved or sized (dragging, the handles, the arrow keys, the boxes, the size slider), with
+  // the jar's ceiling, floor and walls moving along. The server keeps a saved layout the same way.
+  function keepInside(layer) {
+    const shrink = Math.min(1, stage.w / layer.w, stage.h / layer.h);
+    if (shrink < 1) {
+      const scaleFrom = (value, from) => Math.round(from + (value - from) * shrink);
+      if ("floor" in layer) layer.floor = scaleFrom(layer.floor, layer.y);
+      if ("drop" in layer) layer.drop = scaleFrom(layer.drop, layer.y);
+      if ("wallLeft" in layer) { layer.wallLeft = scaleFrom(layer.wallLeft, layer.x); layer.wallRight = scaleFrom(layer.wallRight, layer.x); }
+      layer.w = Math.max(MIN, Math.round(layer.w * shrink));
+      layer.h = Math.max(MIN, Math.round(layer.h * shrink));
+    }
+    const dx = Math.max(0, Math.min(stage.w - layer.w, layer.x)) - layer.x, dy = Math.max(0, Math.min(stage.h - layer.h, layer.y)) - layer.y;
+    layer.x += dx;
+    layer.y += dy;
+    if ("drop" in layer) layer.drop = Math.max(0, layer.drop + dy);
+    if ("floor" in layer) layer.floor = Math.min(stage.h, layer.floor + dy);
+    if ("wallLeft" in layer) {
+      layer.wallLeft = Math.max(0, layer.wallLeft + dx);
+      layer.wallRight = Math.max(layer.wallLeft + 20, Math.min(stage.w, layer.wallRight + dx));
+    }
+  }
   function renderBoxes() {
+    for (const layer of layers) keepInside(layer);
     renderCeilings();
     for (const [id, box] of boxes) if (!layerById(id)) { box.remove(); boxes.delete(id); }
     layers.forEach((layer, index) => {
@@ -445,10 +469,11 @@
   function resized(f, h, dx, dy, { fromCentre, keepRatio, snap }) {
     let x1 = f.x, y1 = f.y, x2 = f.x + f.w, y2 = f.y + f.h;
     const left = h.includes("w"), right = h.includes("e"), top = h.includes("n"), bottom = h.includes("s");
-    if (left) x1 += dx;
-    if (right) x2 += dx;
-    if (top) y1 += dy;
-    if (bottom) y2 += dy;
+    // A dragged edge stops at the edge of the screen.
+    if (left) x1 = Math.max(0, x1 + dx);
+    if (right) x2 = Math.min(stage.w, x2 + dx);
+    if (top) y1 = Math.max(0, y1 + dy);
+    if (bottom) y2 = Math.min(stage.h, y2 + dy);
     if (fromCentre) {
       if (left) x2 -= dx;
       if (right) x1 -= dx;
@@ -677,6 +702,8 @@
       change(() => setField(layer, key, value));
     });
     input.addEventListener("keydown", event => { if (event.key === "Enter") input.blur(); });
+    // Left: it shows the number as it is, which may have been brought back inside the screen.
+    input.addEventListener("blur", () => renderProps());
   }
   // Drag sideways on X, Y, W or H to change the number; Shift for steps of 10.
   document.querySelectorAll(".scrub").forEach(label => {

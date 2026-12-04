@@ -184,20 +184,31 @@
     @keyframes wait { 50% { transform: scale(1.03); } }
     .croc.guiding .turn, .croc.guiding .players, .croc.guiding .round { display: none; }
 
-    /* Folded to the left while waiting (the control page's "Thu gọn"): the crocodile slides away and a small tab
-       stays at the edge, saying what to type and how many are in. */
+    /* Folded while waiting (the control page's "Thu gọn"): the crocodile shrinks away to the left and a card like
+       Santa's golden present stays against the edge of the screen (live.js moves the part there), flat against it like the countdown
+       strip against the wall: what to type, and how many are in. Outside .croc, so it keeps to the frame's edge. */
     .panel { transition: transform .55s cubic-bezier(.5, 0, .3, 1), opacity .45s; transform-origin: 0 50%; }
-    .croc.folded .panel { transform: translateX(-70%) scale(.35); opacity: 0; pointer-events: none; }
-    .mini { position: absolute; left: 0; top: 50%; display: flex; align-items: center; gap: 14px; max-width: 560px; padding: 12px 26px 12px 14px; box-sizing: border-box;
-      border-radius: 0 999px 999px 0; background: var(--green-deep); color: #fff; border: 4px solid #fff; border-left: 0; box-shadow: 0 8px 20px #1d3a2240;
-      transform: translate(-110%, -50%); transition: transform .5s cubic-bezier(.2, 1.3, .4, 1); }
-    .croc.folded .mini { transform: translate(0, -50%); transition-delay: .2s; }
-    .mini .face { flex: none; width: 76px; height: 76px; display: grid; place-items: center; border-radius: 50%; background: var(--green-soft); font-size: 48px; animation: bob 2.6s ease-in-out infinite; }
-    .mini b { display: block; font-size: 30px; font-weight: 900; white-space: nowrap; }
-    .mini b code { padding: 0 10px; border-radius: 10px; background: var(--gold); color: var(--green-deep); font-family: inherit; }
-    .mini small { display: block; font-size: 20px; font-weight: 800; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .croc.folded .panel { transform: translateX(-30%) scale(.35); opacity: 0; pointer-events: none; }
+    .mini { position: fixed; left: 0; top: 50%; max-width: 100vw; box-sizing: border-box; display: flex; align-items: center; gap: 14px;
+      padding: 12px 24px 12px 14px; border-radius: 0 24px 24px 0; background: #5c0a14; color: #fff; box-shadow: 0 2px 5px #0007;
+      font: 700 24px/1.25 "Segoe UI", system-ui, sans-serif; letter-spacing: .03em; word-spacing: .06em;
+      transform: translate(-110%, -50%); opacity: 0; pointer-events: none; transition: transform .5s cubic-bezier(.2, 1.3, .4, 1), opacity .3s; }
+    body.folded .mini { transform: translate(0, -50%); opacity: 1; transition-delay: .2s; }
+    .mini .face { flex: none; font-size: 52px; line-height: 1; animation: bob 2.6s ease-in-out infinite; }
+    .mini > div { min-width: 0; }
+    .mini b { display: block; font-size: 26px; font-weight: 800; white-space: nowrap; }
+    .mini b code { color: #ffd24a; font-family: inherit; font-size: 1.12em; }
+    .mini small { display: block; margin-top: 2px; font-size: 18px; font-weight: 600; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .mini small em { color: #ffd24a; font-style: normal; font-weight: 800; }
     .mini.bump { animation: bump .5s cubic-bezier(.2, 1.4, .4, 1); }
-    @keyframes bump { 40% { transform: translate(14px, -50%) scale(1.08); } }
+    /* Against the right edge instead (live.html says so when the part is on the right half of the screen). */
+    body[data-edge="right"] .mini { left: auto; right: 0; flex-direction: row-reverse; text-align: right; padding: 12px 14px 12px 24px; border-radius: 24px 0 0 24px; transform: translate(110%, -50%); }
+    body[data-edge="right"].folded .mini { transform: translate(0, -50%); }
+    body[data-edge="right"] .mini.bump { animation-name: bumpRight; }
+    @keyframes bumpRight { 40% { transform: translate(-8px, -50%) scale(1.06); } }
+    body[data-edge="right"] .croc .panel { transform-origin: 100% 50%; }
+    body[data-edge="right"] .croc.folded .panel { transform: translateX(30%) scale(.35); }
+    @keyframes bump { 40% { transform: translate(8px, -50%) scale(1.06); } }
   </style>
 </head>
 <body>
@@ -264,9 +275,9 @@
       </div>
       <div class="end" id="end"></div>
     </div>
-    <!-- Folded: the small tab at the left edge (croc.js drawMini). -->
-    <div class="mini" id="mini" aria-hidden="true"><span class="face">🦖</span><div><b id="miniTitle"></b><small id="miniLine"></small></div></div>
   </div>
+  <!-- Folded: the card against the edge of the screen (croc.js drawMini, live.js). -->
+  <div class="mini" id="mini" aria-hidden="true"><span class="face">🦖</span><div><b id="miniTitle"></b><small id="miniLine"></small></div></div>
   <script src="/socket.io/socket.io.js"></script>
   <script src="/sfx.js"></script>
   <script src="/croc.js"></script>

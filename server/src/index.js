@@ -540,6 +540,29 @@ const LAYERS = {
 };
 const DEFAULT_LAYOUT = Object.entries(LAYERS).map(([id, box]) => ({ id, ratio: true, ...box, visible: true, locked: false }));
 let layout = structuredClone(DEFAULT_LAYOUT);
+// Every part stays inside the screen (the 1080 x 1920 stage): no bigger than it (kept to its shape), and moved back
+// in if it sticks out, with its ceiling, floor and walls (the jar's) moving along and kept inside too.
+function keepInside(layer) {
+  const shrink = Math.min(1, STAGE.w / layer.w, STAGE.h / layer.h);
+  if (shrink < 1) {
+    const scaleFrom = (value, from) => Math.round(from + (value - from) * shrink);
+    if ("floor" in layer) layer.floor = scaleFrom(layer.floor, layer.y);
+    if ("drop" in layer) layer.drop = scaleFrom(layer.drop, layer.y);
+    if ("wallLeft" in layer) { layer.wallLeft = scaleFrom(layer.wallLeft, layer.x); layer.wallRight = scaleFrom(layer.wallRight, layer.x); }
+    layer.w = Math.max(20, Math.round(layer.w * shrink));
+    layer.h = Math.max(20, Math.round(layer.h * shrink));
+  }
+  const dx = Math.max(0, Math.min(STAGE.w - layer.w, layer.x)) - layer.x, dy = Math.max(0, Math.min(STAGE.h - layer.h, layer.y)) - layer.y;
+  layer.x += dx;
+  layer.y += dy;
+  if ("drop" in layer) layer.drop = Math.max(0, layer.drop + dy);
+  if ("floor" in layer) layer.floor = Math.min(STAGE.h, layer.floor + dy);
+  if ("wallLeft" in layer) {
+    layer.wallLeft = Math.max(0, layer.wallLeft + dx);
+    layer.wallRight = Math.max(layer.wallLeft + 20, Math.min(STAGE.w, layer.wallRight + dx));
+  }
+  return layer;
+}
 function cleanLayout(input) {
   const list = Array.isArray(input) ? input : [];
   const num = (value, fallback, min, max) => {
@@ -578,6 +601,7 @@ function cleanLayout(input) {
     layer.wallLeft = num(saved?.wallLeft, layer.x, -STAGE.w, 2 * STAGE.w);
     layer.wallRight = Math.max(layer.wallLeft + 20, num(saved?.wallRight, layer.x + layer.w, -STAGE.w, 2 * STAGE.w));
   }
+  for (const layer of out) keepInside(layer);
   // A part missing from the saved file (one added in a later build) goes on top, where it can be seen.
   // The sleigh's goes to the bottom: its box is wide and would be in the way of picking the others.
   for (const item of DEFAULT_LAYOUT) if (!seen.has(item.id)) out[item.id === "sleigh" ? "unshift" : "push"](structuredClone(item));

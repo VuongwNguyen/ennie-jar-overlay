@@ -8,7 +8,7 @@
   const root = $("croc"), panel = $("panel");
 
   // Drawn at 720 x 960 and scaled to whatever box the layout gives it.
-  const fit = () => root.style.setProperty("--fit", Math.min(innerWidth / 720, innerHeight / 960));
+  const fit = () => document.documentElement.style.setProperty("--fit", Math.min(innerWidth / 720, innerHeight / 960));
   fit();
   addEventListener("resize", fit);
 
@@ -254,10 +254,10 @@
       : result.result === "safe" ? `Răng ${result.tooth} · an toàn ✅${auto}`
       : "Hết giờ · mất lượt ⏰";
   }
-  // Folded to the left while waiting: the small tab says what to type and how many are in. Folded before the
+  // Folded while waiting: the card at the part's left edge says what to type and how many are in. Folded before the
   // game, it showed in full while played; once over, the result stays a while, then it folds back.
   const RESULT_SHOW_MS = 10_000;
-  let foldBackTimer = 0;
+  let foldBackTimer = 0, toldFolded = false;
   function drawMini() {
     clearTimeout(foldBackTimer);
     let resultSeen = false;
@@ -268,16 +268,22 @@
     }
     const folded = game.on !== false && !!game.folded && (game.phase === "idle" || game.phase === "joining" || resultSeen);
     root.classList.toggle("folded", folded);
+    document.body.classList.toggle("folded", folded);
+    // Inside live.html: it moves this part against the edge of the screen while folded (and says which edge).
+    if (folded !== toldFolded && window.parent !== window) {
+      toldFolded = folded;
+      try { window.parent.postMessage({ type: "croc-folded", folded }, location.origin); } catch { /* not in live.html */ }
+    }
     if (game.phase === "idle" || game.phase === "over") {
       $("miniTitle").textContent = "Khủng Long Cắn";
       $("miniLine").textContent = "Chờ Ennie mở ván nha!";
       return;
     }
-    $("miniTitle").innerHTML = "Gõ <code>!choi</code> để chơi";
     const queued = game.queue?.length ?? 0;
-    $("miniLine").textContent = game.mode === "idol" ? `Thách đấu Ennie · ${queued} người đăng ký`
-      : game.mode === "duel" ? `Đấu 1-1 · ${queued} người đăng ký`
-      : `${game.players.length}/${game.config?.maxPlayers ?? 5} người · chờ Ennie bắt đầu`;
+    $("miniTitle").innerHTML = "Gõ <code>!choi</code> để chơi";
+    $("miniLine").innerHTML = game.mode === "idol" ? `Thách đấu Ennie · <em>${queued}</em> người đăng ký`
+      : game.mode === "duel" ? `Đấu 1-1 · <em>${queued}</em> người đăng ký`
+      : `<em>${game.players.length}/${game.config?.maxPlayers ?? 5}</em> người · chờ Ennie bắt đầu`;
   }
   function draw(enterId) {
     // Switched on with no game open yet: the crocodile and how to play, until Ennie opens one. Switched off:
@@ -467,6 +473,11 @@
       default: break;
     }
   }
+
+  // Which edge of the screen the folded card sits against on live.html (left on its own).
+  addEventListener("message", event => {
+    if (event.origin === location.origin && event.data?.type === "croc-edge") document.body.dataset.edge = event.data.side === "right" ? "right" : "left";
+  });
 
   function receive(data) {
     if (!data) return;
