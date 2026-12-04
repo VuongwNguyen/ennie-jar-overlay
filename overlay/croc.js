@@ -254,11 +254,21 @@
       : result.result === "safe" ? `Răng ${result.tooth} · an toàn ✅${auto}`
       : "Hết giờ · mất lượt ⏰";
   }
-  // Folded to the left while waiting: the small tab says what to type and how many are in.
+  // Folded to the left while waiting: the small tab says what to type and how many are in. Folded before the
+  // game, it showed in full while played; once over, the result stays a while, then it folds back.
+  const RESULT_SHOW_MS = 10_000;
+  let foldBackTimer = 0;
   function drawMini() {
-    const folded = game.on !== false && !!game.folded && (game.phase === "idle" || game.phase === "joining");
+    clearTimeout(foldBackTimer);
+    let resultSeen = false;
+    if (game.phase === "over" && game.folded) {
+      const left = (game.endedAt || 0) + RESULT_SHOW_MS - (Date.now() + offset);
+      resultSeen = left <= 0;
+      if (!resultSeen) foldBackTimer = setTimeout(drawMini, left + 50);
+    }
+    const folded = game.on !== false && !!game.folded && (game.phase === "idle" || game.phase === "joining" || resultSeen);
     root.classList.toggle("folded", folded);
-    if (game.phase === "idle") {
+    if (game.phase === "idle" || game.phase === "over") {
       $("miniTitle").textContent = "Khủng Long Cắn";
       $("miniLine").textContent = "Chờ Ennie mở ván nha!";
       return;

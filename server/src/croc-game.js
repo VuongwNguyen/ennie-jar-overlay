@@ -194,8 +194,8 @@ export function createCrocGame({ app, io, dataDir, onSwitch, getDares = () => []
   }
   function closeJoining() {
     if (game.phase !== "joining") return;
-    // The game is on: the whole crocodile again.
-    folded = false;
+    // The game is on: the whole dinosaur shows (croc.js), whether it was folded or not; folded is kept, so once
+    // the game is over and its result has been seen, it goes back to how it was.
     if (viewers().length < mode().min) {
       game.phase = "over";
       game.endedAt = Date.now();
@@ -357,10 +357,10 @@ export function createCrocGame({ app, io, dataDir, onSwitch, getDares = () => []
     stop();
     res.json(publicState());
   });
-  // Folding the overlay to one side while waiting ({ folded: true | false }).
+  // Folding the overlay to one side while waiting (or once a game is over) ({ folded: true | false }).
   app.post("/api/croc/fold", (req, res) => {
     if (!on) return res.status(409).json({ error: "Game đang tắt" });
-    if (game.phase !== "idle" && game.phase !== "joining") return res.status(409).json({ error: "Chỉ thu gọn được khi đang chờ người chơi" });
+    if (game.phase !== "idle" && game.phase !== "joining" && game.phase !== "over") return res.status(409).json({ error: "Đang chơi thì không thu gọn được" });
     folded = req.body?.folded === true;
     send({ type: folded ? "folded" : "unfolded" });
     res.json(publicState());
@@ -402,6 +402,23 @@ export function createCrocGame({ app, io, dataDir, onSwitch, getDares = () => []
     if (game.mode !== "idol" || game.phase !== "turn" || game.current !== IDOL.id) return res.status(409).json({ error: "Chưa tới lượt Ennie" });
     if (game.picked.has(tooth)) return res.status(409).json({ error: `Răng ${tooth} đã được chọn` });
     press(playerOf(IDOL.id), tooth);
+    res.json(publicState());
+  });
+  // The dangerous tooth, for Ennie on the control page only (asked for, never broadcast, so it can never reach the
+  // overlay): in survival and 1-1, where she only runs the game. Against her, she must not know it.
+  app.get("/api/croc/danger", (_req, res) => {
+    if (game.mode === "idol") return res.status(403).json({ error: "Thách đấu Ennie thì không xem được" });
+    const playing = game.phase === "turn" || game.phase === "pause";
+    res.json({ tooth: playing ? game.danger : null, round: game.round });
+  });
+  // A tooth pressed on the control page for whoever's turn it is: a viewer who said it out loud, or whose comment
+  // did not come through, as if they had typed it.
+  app.post("/api/croc/press", (req, res) => {
+    const tooth = Math.round(Number(req.body?.tooth));
+    if (!(tooth >= 1 && tooth <= CROC.teeth)) return res.status(400).json({ error: "Răng từ 1 đến 6" });
+    if (game.phase !== "turn" || !game.current) return res.status(409).json({ error: "Chưa tới lượt ai chọn" });
+    if (game.picked.has(tooth)) return res.status(409).json({ error: `Răng ${tooth} đã được chọn` });
+    press(playerOf(game.current), tooth);
     res.json(publicState());
   });
   // A pretend comment (the mock adapter): from a name typed on the control page, read like a real one.

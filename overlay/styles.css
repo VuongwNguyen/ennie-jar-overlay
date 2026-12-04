@@ -117,9 +117,57 @@ input.switch:disabled { opacity: .5; cursor: wait; }
 .picker-filters { display: flex; gap: 6px; flex-wrap: wrap; }
 .picker-filters .chip.on { background: var(--pink); color: #fff; border-color: var(--pink); }
 /* "Khủng Long Cắn" face to face: the people Ennie picked to play. */
-.croc-pick { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 8px; padding: 10px 12px; border-radius: 12px; background: #fff7fb; border: 1px dashed var(--pink); }
-.croc-pick .chip { font-size: 13px; }
-.croc-pick .chip.on { background: var(--pink); color: #fff; border-color: var(--pink); }
+/* "Khủng Long Cắn": the steps, the three modes as cards, and a stage with what is happening and what to do. */
+.croc-panel { display: grid; gap: 12px; }
+.croc-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.croc-steps li { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 10px; background: var(--soft); color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.3; }
+.croc-steps li span { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 1px solid var(--line-strong); font-weight: 800; }
+.croc-steps li.now { background: var(--pink-soft); color: var(--pink-dark); }
+.croc-steps li.now span { background: var(--pink); border-color: var(--pink); color: #fff; }
+.croc-steps li.done { color: var(--green); }
+.croc-steps li.done span { background: var(--green-soft); border-color: #bfe6d5; color: var(--green); font-size: 0; }
+.croc-steps li.done span::after { content: "✓"; font-size: 12px; }
+.croc-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.croc-modes button { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 8px; row-gap: 2px; padding: 10px 12px; text-align: left;
+  background: #fff; color: var(--text); border: 1.5px solid var(--line-strong); border-radius: 12px; font-weight: 400; cursor: pointer; }
+.croc-modes button:hover:not(:disabled) { border-color: var(--pink); background: #fff7fb; }
+.croc-modes .ico { grid-row: span 2; font-size: 26px; line-height: 1; }
+.croc-modes b { font-size: 14px; }
+.croc-modes small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.croc-modes button[aria-checked="true"] { border-color: var(--pink); background: var(--pink-soft); box-shadow: 0 0 0 3px #e8549a22; }
+.croc-modes button[aria-checked="true"] b { color: var(--pink-dark); }
+.croc-modes button:disabled { opacity: .55; cursor: default; }
+.croc-stage { display: grid; gap: 10px; padding: 14px 16px; border-radius: 14px; background: var(--soft); border: 1px solid var(--line); }
+.croc-stage[data-phase="joining"] { background: #fff7fb; border-color: #f5c2db; }
+.croc-stage[data-phase="turn"], .croc-stage[data-phase="pause"] { background: #fffaf0; border-color: #f3dca6; }
+.croc-stage[data-phase="over"] { background: var(--green-soft); border-color: #bfe6d5; }
+.croc-now { margin: 0; font-size: 19px; font-weight: 800; }
+.croc-next { margin: -4px 0 0; color: var(--muted); font-size: 13px; }
+.croc-dare { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--amber-soft); color: var(--amber); font-weight: 700; }
+.croc-people { display: flex; flex-wrap: wrap; gap: 6px; }
+.croc-tag { padding: 5px 11px; border-radius: 20px; background: #fff; border: 1px solid var(--line-strong); color: var(--text); font-size: 13px; font-weight: 600; }
+button.croc-tag { cursor: pointer; }
+.croc-tag.pick:hover { border-color: var(--pink); }
+.croc-tag.on { background: var(--pink); border-color: var(--pink); color: #fff; }
+.croc-tag.turn { background: var(--amber-soft); border-color: #f3dca6; color: var(--amber); }
+.croc-tag.out { color: var(--muted); text-decoration: line-through; background: var(--soft); }
+.croc-tag.win { background: var(--green); border-color: var(--green); color: #fff; }
+.croc-teeth { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.croc-tooth { padding: 10px 0; border-radius: 10px 10px 18px 18px; background: #fff; border: 1.5px solid var(--line-strong); color: var(--muted); font-size: 18px; font-weight: 800; cursor: default; }
+.croc-tooth:disabled { opacity: 1; }
+.croc-tooth.gone { background: var(--soft); color: #c0c4cf; text-decoration: line-through; }
+.croc-teeth.open .croc-tooth:not(.gone) { border-color: #e6c77a; color: var(--amber); cursor: pointer; }
+.croc-teeth.open .croc-tooth:not(.gone):hover { background: var(--amber-soft); }
+.croc-teeth.ennie .croc-tooth:not(.gone) { border-color: var(--pink); color: var(--pink-dark); cursor: pointer; }
+.croc-teeth.ennie .croc-tooth:not(.gone):hover { background: var(--pink); color: #fff; }
+.croc-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.croc-actions .big { padding: 10px 18px; font-size: 15px; }
+.croc-more { border-top: 1px solid var(--line); padding-top: 8px; }
+.croc-more summary { cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 600; }
+.croc-more[open] summary { margin-bottom: 8px; }
+.croc-more ul { margin: 0; padding-left: 18px; color: var(--text); font-size: 13px; line-height: 1.6; }
+.croc-more .presets { margin-top: 8px; }
+@media (max-width: 620px) { .croc-modes, .croc-steps { grid-template-columns: 1fr; } }
 .picker-grid { padding: 8px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; }
 .gift-tile {
   display: grid; justify-items: center; gap: 2px; padding: 6px 4px; min-width: 0; border: 1px solid var(--line); border-radius: 10px;
@@ -206,8 +254,13 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .golden-times { display: flex; flex-wrap: wrap; gap: 10px 24px; margin-top: 10px; }
 .golden-times label { display: flex; align-items: center; gap: 8px; }
 .golden-times input { width: 84px; }
-.sleigh-sound { display: flex; align-items: center; gap: 8px; margin-top: 12px; cursor: pointer; }
-.sleigh-sound small { color: var(--muted, #888); font-weight: 400; }
+.head-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+.pill-toggle { padding: 5px 12px; border-radius: 20px; font-size: 13px; font-weight: 700; cursor: pointer;
+  background: var(--pink-soft); color: var(--pink-dark); border: 1px solid #f5c2db; }
+.pill-toggle[aria-pressed="false"] { background: var(--soft); color: var(--muted); border-color: #e3e5ec; }
+.pill-toggle:hover { border-color: var(--pink); }
+.pill-toggle:disabled { opacity: .5; cursor: wait; }
+.fold-pill { align-self: center; margin-left: auto; }
 .effects-label, .effects-unit { color: var(--muted); font-size: 13px; }
 
 /* ---------- Lists ---------- */
@@ -274,3 +327,48 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .trace-form { margin-bottom: 4px; }
 #traceCard[hidden] { display: none; }
 #traceBadge.err { color: var(--red); font-weight: 600; }
+/* The page's pink hover is for plain buttons only; these keep their own colours. */
+.croc-modes button { white-space: normal; }
+.croc-modes button:hover:disabled { background: #fff; }
+.croc-modes button[aria-checked="true"]:hover { background: var(--pink-soft); }
+.croc-tag:hover { background: #fff; }
+.croc-tag.on:hover { background: var(--pink-dark); }
+.croc-tag.out:hover { background: var(--soft); }
+.croc-tooth:hover { background: #fff; }
+.croc-tooth.gone:hover { background: var(--soft); }
+.pill-toggle:hover { background: var(--pink-soft); }
+.pill-toggle[aria-pressed="false"]:hover { background: var(--soft); }
+/* The jar game: the same stage as "Khủng Long Cắn", with the two sides' points as a bar. */
+.jar-panel { display: grid; gap: 12px; }
+.jar-stage[data-phase="preview"] { background: #fff7fb; border-color: #f5c2db; }
+.jar-stage[data-phase="live"] { background: #fffaf0; border-color: #f3dca6; }
+.jar-score { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; }
+.jar-score .side { display: grid; gap: 1px; }
+.jar-score .side span { font-size: 12px; font-weight: 700; color: var(--muted); }
+.jar-score .side b { font-size: 26px; line-height: 1.1; }
+.jar-score .raid b { color: #7b3fd1; }
+.jar-score .guard { text-align: right; }
+.jar-score .guard b { color: var(--pink-dark); }
+.jar-score .guard em { font-style: normal; padding: 0 6px; border-radius: 8px; background: var(--pink-soft); color: var(--pink-dark); }
+.jar-score .bar { height: 12px; border-radius: 8px; background: var(--pink); overflow: hidden; }
+.jar-score .bar i { display: block; height: 100%; width: 50%; background: #8b5cf6; transition: width .4s; }
+.jar-minutes { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.jar-minutes input { width: 70px; padding: 8px; text-align: center; }
+.more-note { margin-left: 6px; padding: 1px 8px; border-radius: 10px; background: var(--soft); font-weight: 600; font-size: 12px; color: var(--muted); }
+.more-note.warn { background: var(--amber-soft); color: var(--amber); }
+.croc-more .game-dares { display: grid; gap: 6px; }
+.croc-more .game-tiers { margin-top: 8px; }
+/* The dangerous tooth, for Ennie's eyes only (not against her). */
+.croc-tooth.danger, .croc-teeth.open .croc-tooth.danger { background: var(--red-soft); border-color: var(--red); color: var(--red); }
+.croc-tooth.danger::after { content: " 💀"; font-size: 14px; }
+.croc-teeth.open .croc-tooth.danger:hover { background: #fbd5db; }
+.croc-danger { margin: -2px 0 0; font-size: 12px; font-weight: 600; color: var(--red); }
+/* Folding the dinosaur on the overlay: one icon button, arrows in to fold, arrows out to show it again. */
+.fold-btn { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 9px;
+  background: var(--soft); border: 1px solid var(--line-strong); color: var(--muted); }
+.fold-btn:hover { background: #e8eaf0; color: var(--text); }
+.fold-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.fold-btn .zoom-in, .fold-btn[aria-pressed="true"] .zoom-out { display: none; }
+.fold-btn[aria-pressed="true"] .zoom-in { display: block; }
+.fold-btn[aria-pressed="true"] { background: var(--pink-soft); border-color: #f5c2db; color: var(--pink-dark); }
+.fold-btn[aria-pressed="true"]:hover { background: #fbd9e9; }

@@ -108,13 +108,15 @@
       <div class="card" id="goldenCard" hidden>
         <div class="game-head">
           <h2>🎁 Hộp quà ông già Noel <small>tắt thì hộp quà và đếm ngược không hiện, xe Noel vẫn bay</small></h2>
-          <label class="game-on"><span id="goldenLabel">Bật</span><input type="checkbox" role="switch" class="switch" id="goldenOn" aria-label="Bật hộp quà ông già Noel"></label>
+          <div class="head-right">
+            <button type="button" class="pill-toggle" id="sleighSound" aria-pressed="true" title="Chuông và &quot;Ho Ho Ho&quot; khi xe Noel bay qua">🔔 Tiếng xe</button>
+            <label class="game-on"><span id="goldenLabel">Bật</span><input type="checkbox" role="switch" class="switch" id="goldenOn" aria-label="Bật hộp quà ông già Noel"></label>
+          </div>
         </div>
         <div class="golden-times">
           <label class="effects-label">Hộp quà chờ <input type="number" id="goldenSeconds" min="10" max="300" step="5" aria-describedby="goldenNotice"> giây</label>
           <label class="effects-label">Xe bay mỗi <input type="number" id="goldenEvery" min="2" max="60" step="1" aria-describedby="goldenNotice"> phút</label>
         </div>
-        <label class="effects-label sleigh-sound"><input type="checkbox" role="switch" class="switch" id="sleighSound"> 🔔 Tiếng xe Noel <small>(chuông và "Ho Ho Ho" khi xe bay qua)</small></label>
         <p class="hint" id="goldenNotice" role="status"></p>
       </div>
       <!-- Who gets the welcome frame: picked people (data/welcome.json), then guardians, Super Fans and levels
@@ -190,34 +192,57 @@
       <div class="card">
         <!-- The switch turns the game on or off at once; its settings below only show while it is on. -->
         <div class="game-head">
-          <h2>Trò chơi trên hũ <small>Phe Phá / Phe Giữ</small></h2>
+          <h2>🫙 Trò chơi trên hũ <small>Phe Phá / Phe Giữ</small></h2>
           <label class="game-on"><span id="gameOnLabel">Tắt</span><input type="checkbox" role="switch" class="switch" id="gameOn" aria-label="Bật trò chơi trên hũ"></label>
         </div>
         <p class="hint" id="gameNotice" role="status"></p>
-        <div class="game-body" id="gameBody" hidden>
-        <!-- Each level has its own gift for either side; the coin range of a level stays as it is. -->
-        <p class="hint level-hint">Mỗi mức chọn một món quà riêng cho từng phe, giá món quà nằm trong khoảng xu của mức đó. Mức nào để trống thì bỏ qua. Quà chỉ kích hoạt trò chơi khi đang có ván; ngoài ván quà rơi vào hũ như thường, hết ván thì quà bị tha tự về lại hũ.</p>
-        <table class="game-tiers" id="gameTiers" aria-label="Quà theo từng mức"></table>
-        <!-- A round like a PK (pk.html): a clock, the two sides' coins, a dare drawn at random from the list. -->
-        <div class="game-round">
-          <div class="game-round-row">
-            <label>⏱ Mỗi ván<input type="number" id="gameMinutes" min="0.5" max="30" step="0.5" aria-label="Số phút mỗi ván"></label>
-            <span class="effects-unit">phút</span>
-            <button type="button" id="roundStart">▶ Bắt đầu ván</button>
-            <button type="button" class="secondary" id="roundStop">■ Dừng ván</button>
+        <!-- The round first (what is happening and its buttons), then what is set once, folded away. -->
+        <div class="game-body jar-panel" id="gameBody" hidden>
+          <!-- A round like a PK (pk.html): a clock, the two sides' points, a dare drawn at random from the list. -->
+          <div class="croc-stage jar-stage" id="roundStage" data-phase="idle">
+            <p class="croc-now" id="roundStatus" role="status">Chưa có ván nào</p>
+            <p class="croc-next" id="roundNext">Chọn số phút rồi bấm Bắt đầu ván. Kèo tự bốc từ danh sách kèo.</p>
+            <div class="jar-score" id="roundScore" hidden>
+              <div class="side raid"><span>😈 Phe Phá</span><b id="scoreRaid">0</b></div>
+              <div class="bar"><i id="scoreBar"></i></div>
+              <div class="side guard"><span>💗 Phe Giữ <em id="scoreBoost"></em></span><b id="scoreGuard">0</b></div>
+            </div>
+            <p class="croc-dare" id="roundDare" hidden></p>
+            <div class="croc-actions">
+              <label class="jar-minutes" id="minutesBox">⏱<input type="number" id="gameMinutes" min="0.5" max="30" step="0.5" aria-label="Số phút mỗi ván"> phút</label>
+              <button type="button" class="big" id="roundStart">▶ Bắt đầu ván</button>
+              <button type="button" class="secondary" id="roundStop" hidden>■ Dừng ván</button>
+              <button type="button" class="secondary" id="openDonors">👥 Người đóng góp</button>
+            </div>
           </div>
-          <!-- Phe Giữ's coins count for more points, by a boost drawn for each round (jar-game.js), and a draw goes to Phe Giữ. -->
-          <p class="hint" id="gameBoostHint">💗 Mỗi ván tự bốc ngẫu nhiên hệ số nhân xu Phe Giữ từ ×1 đến ×5 (mỗi mốc 0,5). Thả tim hoặc bình luận trong ván +1 điểm cho Phe Giữ, mỗi người tối đa 5 điểm/ván. 😈 Phe Phá phải hơn Phe Giữ 15% điểm mới thắng, còn lại (cả hòa) là Phe Giữ thắng.</p>
-          <div class="round-line">
-            <p class="round-status" id="roundStatus">Chưa có ván nào.</p>
-            <button type="button" class="secondary" id="openDonors">👥 Người đóng góp</button>
-          </div>
-          <label class="game-dares">🎯 Danh sách kèo <small>mỗi dòng một kèo, mỗi ván bốc ngẫu nhiên một kèo; Phe Phá thắng thì Ennie trả</small>
-            <textarea id="gameDares" rows="5" aria-label="Danh sách kèo"></textarea>
-          </label>
-        </div>
-        <div class="presets game-tests" id="gameTests" aria-label="Thử trò chơi"><span>Thử:</span></div>
-        <p class="hint">Nút thử không đổi tổng xu và top người tặng.</p>
+          <!-- Each level has its own gift for either side; the coin range of a level stays as it is. -->
+          <details class="croc-more" id="giftsBox">
+            <summary>🎁 Quà của hai phe <span class="more-note" id="giftsCount"></span></summary>
+            <p class="hint level-hint">Mỗi mức chọn một món cho từng phe, giá nằm trong khoảng xu của mức đó. Mức để trống thì bỏ qua. Ngoài ván, quà rơi vào hũ như thường.</p>
+            <table class="game-tiers" id="gameTiers" aria-label="Quà theo từng mức"></table>
+          </details>
+          <details class="croc-more">
+            <summary>🎯 Danh sách kèo <span class="more-note" id="daresCount"></span></summary>
+            <label class="game-dares"><small>Mỗi dòng một kèo, mỗi ván bốc ngẫu nhiên một kèo. Phe Phá thắng thì Ennie trả kèo.</small>
+              <textarea id="gameDares" rows="6" aria-label="Danh sách kèo"></textarea>
+            </label>
+          </details>
+          <details class="croc-more">
+            <summary>❓ Luật chơi</summary>
+            <ul>
+              <li>😈 <b>Phe Phá</b> tặng quà của phe mình: Ennie chạy ra tha quà khỏi hũ.</li>
+              <li>💗 <b>Phe Giữ</b> tặng quà của phe mình: mưa tim trả quà về lại hũ.</li>
+              <li>Mỗi ván tự bốc hệ số nhân xu cho Phe Giữ, từ ×1 đến ×5.</li>
+              <li>Thả tim hoặc bình luận trong ván được +1 điểm cho Phe Giữ, mỗi người tối đa 5 điểm một ván.</li>
+              <li>Phe Phá phải hơn Phe Giữ 15% điểm mới thắng. Hòa hoặc thua thì Phe Giữ thắng.</li>
+              <li>Hết ván, quà bị tha tự về lại hũ.</li>
+            </ul>
+          </details>
+          <details class="croc-more">
+            <summary>🧪 Thử không cần live</summary>
+            <div class="presets game-tests" id="gameTests" aria-label="Thử trò chơi"></div>
+            <p class="hint">Nút thử không đổi tổng xu và top người tặng.</p>
+          </details>
         </div>
       </div>
       <!-- "Khủng Long Cắn" (server/src/croc-game.js, croc.html): opened here, played by comment on TikTok. -->
@@ -225,43 +250,71 @@
         <!-- The switch turns the game on or off at once (kept in data/croc-game.json); the rest only shows while it is on. -->
         <div class="game-head">
           <h2>🦖 Khủng Long Cắn <small>chơi bằng bình luận</small></h2>
-          <label class="game-on"><span id="crocOnLabel">Tắt</span><input type="checkbox" role="switch" class="switch" id="crocOn" aria-label="Bật Khủng Long Cắn"></label>
-        </div>
-        <div class="game-body" id="crocBody" hidden>
-        <p class="hint">Chọn chế độ rồi bấm mở đăng ký, người xem gõ <b>!choi</b> để vào. Tới lượt thì gõ <b>!1</b> đến <b>!6</b> chọn răng; mỗi hàm có 1 răng bị gài, chọn trúng là bị cắn.<br>🦖 <b>Sinh tồn</b>: ai gõ !choi trước vào trước (tối đa 5), đủ người thì Ennie bấm bắt đầu (cần ít nhất 2); bị cắn thì loại, hết 15 giây thì mất lượt, người còn lại cuối cùng thắng.<br>⚔️ <b>Đấu 1-1</b>: ai gõ !choi vào danh sách, Ennie chọn 2 người rồi tự bấm bắt đầu (không đếm giờ đăng ký); thay phiên trên cùng một hàm, ai bị cắn thì thua; hết 15 giây khủng long chọn giùm.<br>🐶 <b>Thách đấu Ennie</b>: ai gõ !choi vào danh sách, Ennie chọn 1 người rồi tự bấm bắt đầu; Ennie nói số, bấm nút răng bên dưới cho Ennie. Ennie bị cắn thì làm kèo (bốc từ danh sách kèo của Trò chơi trên hũ). <b>!help</b> hiện cách chơi trên màn hình.</p>
-        <div class="game-round-row">
-          <!-- The mode of the next game (server/src/croc-game.js MODES). -->
-          <label>Chế độ<select id="crocMode" aria-label="Chế độ Khủng Long Cắn">
-            <option value="survival">🦖 Sinh tồn (2–5 người)</option>
-            <option value="duel">⚔️ Đấu 1-1 (2 người)</option>
-            <option value="idol">🐶 Thách đấu Ennie (1 người)</option>
-          </select></label>
-          <button type="button" id="crocStart">▶ Mở đăng ký</button>
-          <button type="button" class="secondary" id="crocStop">■ Dừng ván</button>
-          <!-- While waiting for players: the crocodile folded to the left edge of the overlay, or back. -->
-          <button type="button" class="secondary" id="crocFold" aria-pressed="false">⇤ Thu gọn overlay</button>
-        </div>
-        <p class="round-status" id="crocStatus" role="status">Chưa có ván nào.</p>
-        <!-- Face to face, while joining: who wants to play, to pick from, and Ennie's start. -->
-        <div class="croc-pick" id="crocPick" hidden>
-          <div class="presets" id="crocQueue" aria-label="Người đăng ký"><span id="crocQueueLabel">Bấm để chọn người:</span></div>
-          <div class="game-round-row">
-            <button type="button" class="secondary" id="crocRandom">🎲 Chọn ngẫu nhiên</button>
-            <button type="button" id="crocBegin">▶ Bắt đầu đấu</button>
+          <div class="head-right">
+            <!-- While waiting: the dinosaur folded to the left edge of the overlay, or back. -->
+            <button type="button" class="fold-btn" id="crocFold" aria-pressed="false" hidden title="Thu gọn khủng long trên overlay" aria-label="Thu gọn khủng long trên overlay">
+              <svg class="zoom-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg>
+              <svg class="zoom-in" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>
+            </button>
+            <label class="game-on"><span id="crocOnLabel">Tắt</span><input type="checkbox" role="switch" class="switch" id="crocOn" aria-label="Bật Khủng Long Cắn"></label>
           </div>
         </div>
-        <!-- A pretend comment, read like one from TikTok (the mock adapter), to try the game without a live. -->
-        <div class="grid">
-          <label>Tên người bình luận<input id="crocName" value="Bé Na"></label>
-          <label>Bình luận<input id="crocText" value="!choi"></label>
-        </div>
-        <div class="presets" id="crocTests" aria-label="Thử Khủng Long Cắn">
-          <span>Thử:</span>
-          <button type="button" class="chip" id="crocSend">💬 Gửi bình luận</button>
-          <button type="button" class="chip" id="crocFive">👥 5 người !choi</button>
-          <button type="button" class="chip" id="crocHelp">❓ !help</button>
-        </div>
-        <div class="presets" id="crocTeeth" aria-label="Người đang tới lượt chọn răng"><span id="crocTeethLabel">Người đang tới lượt chọn:</span></div>
+        <!-- Step by step: the mode, then the sign-up, then the game; only what is needed now shows. -->
+        <div class="game-body croc-panel" id="crocBody" hidden>
+          <ol class="croc-steps" id="crocSteps">
+            <li data-step="1"><span>1</span>Chọn chế độ, mở đăng ký</li>
+            <li data-step="2"><span>2</span>Chờ người gõ !choi, bấm bắt đầu</li>
+            <li data-step="3"><span>3</span>Đang chơi</li>
+          </ol>
+          <!-- The mode of the next game (server/src/croc-game.js MODES); changeable while signing up. -->
+          <div class="croc-modes" id="crocModes" role="radiogroup" aria-label="Chế độ Khủng Long Cắn">
+            <button type="button" role="radio" data-mode="survival"><span class="ico">🦖</span><b>Sinh tồn</b><small>2–5 người. Bị cắn là loại, người còn lại cuối cùng thắng.</small></button>
+            <button type="button" role="radio" data-mode="duel"><span class="ico">⚔️</span><b>Đấu 1-1</b><small>Ennie chọn 2 người. Thay phiên, ai bị cắn thì thua.</small></button>
+            <button type="button" role="radio" data-mode="idol"><span class="ico">🐶</span><b>Thách đấu Ennie</b><small>Ennie đấu 1 người xem. Ennie bị cắn thì làm kèo.</small></button>
+          </div>
+          <!-- What is happening, and what to do next. -->
+          <div class="croc-stage" id="crocStage">
+            <p class="croc-now" id="crocStatus" role="status">Chưa có ván nào.</p>
+            <p class="croc-next" id="crocNext"></p>
+            <p class="croc-dare" id="crocDare" hidden></p>
+            <!-- Who is in (survival), or who signed up, to pick from (1-1 and against Ennie). -->
+            <div class="croc-people" id="crocPeople" hidden></div>
+            <div class="croc-people" id="crocQueue" hidden></div>
+            <!-- The six teeth: the ones picked crossed out; Ennie's to press on her turn. -->
+            <div class="croc-teeth" id="crocTeeth" hidden></div>
+            <!-- Sinh tồn and 1-1 only: Ennie runs the game, so she may know; never against her. -->
+            <p class="croc-danger" id="crocDangerNote" hidden></p>
+            <div class="croc-actions">
+              <button type="button" class="big" id="crocStart">▶ Mở đăng ký</button>
+              <button type="button" class="secondary" id="crocRandom" hidden>🎲 Chọn ngẫu nhiên</button>
+              <button type="button" class="big" id="crocBegin" hidden>▶ Bắt đầu</button>
+              <button type="button" class="secondary" id="crocStop" hidden>■ Dừng ván</button>
+            </div>
+          </div>
+          <details class="croc-more">
+            <summary>❓ Người xem chơi thế nào</summary>
+            <ul>
+              <li><b>!choi</b>: đăng ký vào ván.</li>
+              <li><b>!1</b> đến <b>!6</b>: tới lượt thì chọn răng. Mỗi hàm có 1 răng bị gài, chọn trúng là bị cắn.</li>
+              <li>Mỗi lượt 15 giây. Sinh tồn: hết giờ thì mất lượt. Đấu 1-1: hết giờ khủng long chọn giùm.</li>
+              <li><b>!help</b>: hiện cách chơi trên màn hình.</li>
+              <li>Thách đấu Ennie: Ennie nói số, bấm răng đó trên bảng này giùm Ennie. Kèo bốc từ danh sách kèo của Trò chơi trên hũ.</li>
+            </ul>
+          </details>
+          <!-- Pretend comments, read like ones from TikTok (the mock adapter), to try the game without a live. -->
+          <details class="croc-more">
+            <summary>🧪 Thử không cần live</summary>
+            <div class="grid">
+              <label>Tên người bình luận<input id="crocName" value="Bé Na"></label>
+              <label>Bình luận<input id="crocText" value="!choi"></label>
+            </div>
+            <div class="presets" id="crocTests" aria-label="Thử Khủng Long Cắn">
+              <button type="button" class="chip" id="crocSend">💬 Gửi bình luận</button>
+              <button type="button" class="chip" id="crocFive">👥 5 người !choi</button>
+              <button type="button" class="chip" id="crocHelp">❓ !help</button>
+            </div>
+            <div class="presets" id="crocTryTeeth" aria-label="Người đang tới lượt gõ"><span>Người đang tới lượt gõ:</span></div>
+          </details>
         </div>
       </div>
     </section>
